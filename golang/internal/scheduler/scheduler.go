@@ -22,6 +22,8 @@ type Track struct {
 	SizeBytes     int64   `json:"size_bytes"`
 	FileHash      *string `json:"file_hash,omitempty"`
 	IsJingle      int     `json:"is_jingle"`
+	LikesCount    int64   `json:"likes_count"`
+	PlayCount     int64   `json:"play_count"`
 	CreatedAt     int64   `json:"created_at"`
 	PlaylistCount int     `json:"playlist_count,omitempty"`
 	IsDuplicate   bool    `json:"is_duplicate,omitempty"`
@@ -53,6 +55,7 @@ type Playlist struct {
 	IsActive        int        `json:"is_active"`
 	IntroJingleID   *int64     `json:"intro_jingle_id"`
 	JingleEveryN    int        `json:"jingle_every_n"`
+	Shuffle         int        `json:"shuffle"`
 	CreatedAt       int64      `json:"created_at"`
 	UpdatedAt       int64      `json:"updated_at"`
 	Tracks          []Track    `json:"tracks"`
@@ -75,6 +78,7 @@ type PlaylistSummary struct {
 	Description     string `json:"description"`
 	PlayMode        string `json:"playMode"`
 	IsFallback      bool   `json:"isFallback"`
+	Shuffle         bool   `json:"shuffle"`
 	TotalDurationMs int64  `json:"totalDurationMs"`
 	TrackCount      int    `json:"trackCount"`
 }
@@ -100,6 +104,7 @@ type TrackInfo struct {
 	StreamUrl  string  `json:"streamUrl"`
 	IsJingle   bool    `json:"isJingle"`
 	JingleRole *string `json:"jingleRole"`
+	LikesCount int64   `json:"likesCount"`
 }
 
 type PlaybackInfo struct {
@@ -253,11 +258,11 @@ func queryTrackByID(conn *sql.DB, id int64) (*Track, error) {
 	var t Track
 	var fh sql.NullString
 	err := conn.QueryRow(`
-		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, created_at
+		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, likes_count, play_count, created_at
 		FROM tracks WHERE id = ?
 	`, id).Scan(
 		&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-		&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.CreatedAt,
+		&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -271,7 +276,7 @@ func queryTrackByID(conn *sql.DB, id int64) (*Track, error) {
 
 func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 	rows, err := conn.Query(`
-		SELECT id, name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, created_at, updated_at
+		SELECT id, name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle, created_at, updated_at
 		FROM playlists
 		ORDER BY is_fallback ASC, id DESC
 	`)
@@ -286,7 +291,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 		var introID sql.NullInt64
 		if err := rows.Scan(
 			&p.ID, &p.Name, &p.Description, &p.PlayMode, &p.IsFallback, &p.IsActive,
-			&introID, &p.JingleEveryN, &p.CreatedAt, &p.UpdatedAt,
+			&introID, &p.JingleEveryN, &p.Shuffle, &p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -308,7 +313,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 		tRows, err := conn.Query(`
 			SELECT pt.id AS entry_id, pt.position,
 			       t.id, t.filename, t.original_name, t.title, t.artist, t.album,
-			       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.created_at
+			       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, t.created_at
 			FROM playlist_tracks pt
 			JOIN tracks t ON t.id = pt.track_id
 			WHERE pt.playlist_id = ?
@@ -323,7 +328,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 			if err := tRows.Scan(
 				&t.EntryID, &t.Position,
 				&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-				&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.CreatedAt,
+				&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
 			); err != nil {
 				tRows.Close()
 				return nil, err
@@ -489,7 +494,41 @@ func loadJingleSettings(conn *sql.DB) jingleConfig {
 	return cfg
 }
 
-func buildPlaylistCycleSequence(p Playlist, cfg jingleConfig) (*Track, []Track) {
+func SeededShuffle(items []Track, seedInt uint32) []Track {
+	copyItems := make([]Track, len(items))
+	copy(copyItems, items)
+	s := seedInt
+	if s == 0 {
+		s = 1
+	}
+	for i := len(copyItems) - 1; i > 0; i-- {
+		s = uint32(1664525)*s + uint32(1013904223)
+		j := int(s % uint32(i+1))
+		copyItems[i], copyItems[j] = copyItems[j], copyItems[i]
+	}
+	return copyItems
+}
+
+func computeCycleSeed(playlistID, slotStartMs, cycleNumber int64) uint32 {
+	pid := playlistID
+	if pid == 0 {
+		pid = 1
+	}
+	c := cycleNumber
+	if c == 0 {
+		c = 1
+	}
+	a := uint32(pid) * uint32(2654435761)
+	b := uint32(slotStartMs / 1000)
+	cv := uint32(c) * uint32(374761393)
+	res := a ^ b ^ cv
+	if res == 0 {
+		return 1
+	}
+	return res
+}
+
+func buildPlaylistCycleSequence(p Playlist, cfg jingleConfig, slotStartMs, cycleNumber int64) (*Track, []Track) {
 	var playable []Track
 	for _, t := range p.Tracks {
 		if t.DurationMs > 0 {
@@ -498,6 +537,10 @@ func buildPlaylistCycleSequence(p Playlist, cfg jingleConfig) (*Track, []Track) 
 	}
 	if len(playable) == 0 {
 		return nil, nil
+	}
+
+	if p.Shuffle != 0 && len(playable) > 1 {
+		playable = SeededShuffle(playable, computeCycleSeed(p.ID, slotStartMs, cycleNumber))
 	}
 
 	var intro *Track
@@ -550,14 +593,15 @@ type resolvedTrack struct {
 	totalDurationMs   int64
 	playlistElapsedMs int64
 	sequence          []Track
+	nextCycleSequence []Track
 	sequenceIndex     int
 	isJingle          bool
 	jingleRole        string
 }
 
-func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig) *resolvedTrack {
-	intro, cycle := buildPlaylistCycleSequence(p, cfg)
-	if len(cycle) == 0 {
+func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig, slotStartMs int64) *resolvedTrack {
+	intro, baseCycle := buildPlaylistCycleSequence(p, cfg, slotStartMs, 1)
+	if len(baseCycle) == 0 {
 		return nil
 	}
 
@@ -566,7 +610,7 @@ func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig)
 		introDur = intro.DurationMs
 	}
 	var cycleDur int64
-	for _, t := range cycle {
+	for _, t := range baseCycle {
 		cycleDur += t.DurationMs
 	}
 	if cycleDur <= 0 {
@@ -579,19 +623,24 @@ func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig)
 	}
 
 	if intro != nil && elapsedMs < introDur {
-		seq := make([]Track, 0, len(cycle)+1)
+		seq := make([]Track, 0, len(baseCycle)+1)
 		seq = append(seq, *intro)
-		seq = append(seq, cycle...)
+		seq = append(seq, baseCycle...)
+		var nextCyc []Track
+		if p.PlayMode == "loop" {
+			_, nextCyc = buildPlaylistCycleSequence(p, cfg, slotStartMs, 2)
+		}
 		return &resolvedTrack{
 			track:             *intro,
 			trackIndex:        0,
-			totalTracks:       len(cycle) + 1,
+			totalTracks:       len(baseCycle) + 1,
 			trackOffsetMs:     elapsedMs,
 			trackEndsAtMs:     nowMs + (introDur - elapsedMs),
 			cycleNumber:       1,
 			totalDurationMs:   totalOnceDur,
 			playlistElapsedMs: elapsedMs,
 			sequence:          seq,
+			nextCycleSequence: nextCyc,
 			sequenceIndex:     0,
 			isJingle:          true,
 			jingleRole:        intro.jingleRole,
@@ -607,6 +656,19 @@ func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig)
 	if p.PlayMode == "loop" {
 		effectiveElapsed = ((bodyElapsed % cycleDur) + cycleDur) % cycleDur
 		cycleNum = (bodyElapsed / cycleDur) + 1
+	}
+
+	cycle := baseCycle
+	if cycleNum > 1 && p.Shuffle != 0 {
+		_, cycle = buildPlaylistCycleSequence(p, cfg, slotStartMs, cycleNum)
+	}
+	var nextCyc []Track
+	if p.PlayMode == "loop" {
+		if p.Shuffle != 0 {
+			_, nextCyc = buildPlaylistCycleSequence(p, cfg, slotStartMs, cycleNum+1)
+		} else {
+			nextCyc = baseCycle
+		}
 	}
 
 	var acc int64
@@ -628,6 +690,7 @@ func resolveTrackAtElapsed(p Playlist, elapsedMs, nowMs int64, cfg jingleConfig)
 				totalDurationMs:   totalDur,
 				playlistElapsedMs: effectiveElapsed,
 				sequence:          cycle,
+				nextCycleSequence: nextCyc,
 				sequenceIndex:     i,
 				isJingle:          t.isJingleItem,
 				jingleRole:        t.jingleRole,
@@ -691,6 +754,7 @@ type queuedReqRow struct {
 	trackAlbum     string
 	trackDurMs     int64
 	trackMimeType  string
+	trackLikes     int64
 }
 
 func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
@@ -706,7 +770,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 	var queuedReqs []queuedReqRow
 	qRows, err := conn.Query(`
 		SELECT sr.id, sr.listener_name, sr.track_id, sr.dedication_note, sr.play_at_ms, sr.ends_at_ms,
-		       t.title, t.artist, t.album, t.duration_ms, t.mime_type
+		       t.title, t.artist, t.album, t.duration_ms, t.mime_type, t.likes_count
 		FROM song_requests sr
 		JOIN tracks t ON t.id = sr.track_id
 		WHERE sr.status = 'queued' AND sr.play_at_ms IS NOT NULL AND sr.ends_at_ms IS NOT NULL
@@ -717,7 +781,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			var r queuedReqRow
 			if err := qRows.Scan(
 				&r.id, &r.listenerName, &r.trackID, &r.dedicationNote, &r.playAtMs, &r.endsAtMs,
-				&r.trackTitle, &r.trackArtist, &r.trackAlbum, &r.trackDurMs, &r.trackMimeType,
+				&r.trackTitle, &r.trackArtist, &r.trackAlbum, &r.trackDurMs, &r.trackMimeType, &r.trackLikes,
 			); err == nil {
 				queuedReqs = append(queuedReqs, r)
 			}
@@ -808,6 +872,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 				DurationMs: activeReq.trackDurMs,
 				MimeType:   activeReq.trackMimeType,
 				StreamUrl:  fmt.Sprintf("/api/tracks/%d/stream", activeReq.trackID),
+				LikesCount: activeReq.trackLikes,
 			},
 			Playback: &PlaybackInfo{
 				TrackIndex:        0,
@@ -851,7 +916,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 				startMs, endMs := ComputeSlotWindow(s, anchorDate, p)
 				if nowMs >= startMs && nowMs < endMs {
 					elapsed := nowMs - startMs
-					res := resolveTrackAtElapsed(p, elapsed, nowMs, jingleCfg)
+					res := resolveTrackAtElapsed(p, elapsed, nowMs, jingleCfg, startMs)
 					if res != nil {
 						sCopy := s
 						candidates = append(candidates, candidate{
@@ -893,7 +958,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 				if elapsed < 0 {
 					elapsed = 0
 				}
-				res := resolveTrackAtElapsed(p, elapsed, nowMs, jingleCfg)
+				res := resolveTrackAtElapsed(p, elapsed, nowMs, jingleCfg, anchorMs)
 				if res != nil {
 					chosen = &candidate{
 						startMs:    anchorMs,
@@ -957,6 +1022,10 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			ListenerName: &ln,
 		})
 	}
+	nextSeq := res.nextCycleSequence
+	if len(nextSeq) == 0 {
+		nextSeq = res.sequence
+	}
 	maxMore := 5 - len(upNext)
 	if len(res.sequence)-1 < maxMore {
 		maxMore = len(res.sequence) - 1
@@ -966,8 +1035,8 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 		var item Track
 		if idx < len(res.sequence) {
 			item = res.sequence[idx]
-		} else if chosen.playlist.PlayMode == "loop" && len(res.sequence) > 0 {
-			item = res.sequence[idx%len(res.sequence)]
+		} else if chosen.playlist.PlayMode == "loop" && len(nextSeq) > 0 {
+			item = nextSeq[(idx-len(res.sequence))%len(nextSeq)]
 		} else {
 			continue
 		}
@@ -1019,6 +1088,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			Description:     chosen.playlist.Description,
 			PlayMode:        chosen.playlist.PlayMode,
 			IsFallback:      chosen.playlist.IsFallback != 0,
+			Shuffle:         chosen.playlist.Shuffle != 0,
 			TotalDurationMs: res.totalDurationMs,
 			TrackCount:      res.totalTracks,
 		},
@@ -1033,6 +1103,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			StreamUrl:  fmt.Sprintf("/api/tracks/%d/stream", res.track.ID),
 			IsJingle:   res.isJingle,
 			JingleRole: trackJRole,
+			LikesCount: res.track.LikesCount,
 		},
 		Playback: &PlaybackInfo{
 			TrackIndex:        res.trackIndex,

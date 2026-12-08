@@ -110,11 +110,28 @@ export function initDatabase(dbPath) {
       reason TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS play_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      track_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+      playlist_id INTEGER REFERENCES playlists(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL DEFAULT '',
+      playlist_name TEXT NOT NULL DEFAULT '',
+      started_at_ms INTEGER NOT NULL,
+      is_request INTEGER NOT NULL DEFAULT 0,
+      listener_name TEXT NOT NULL DEFAULT '',
+      is_jingle INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_play_history_started ON play_history(started_at_ms DESC, id DESC);
   `);
 
   // Safe migrations for existing databases
   ensureColumn(db, 'tracks', 'is_jingle', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tracks', 'file_hash', 'TEXT');
+  ensureColumn(db, 'tracks', 'likes_count', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tracks', 'play_count', 'INTEGER NOT NULL DEFAULT 0');
   db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_file_hash ON tracks(file_hash);');
   ensureColumn(
     db,
@@ -123,6 +140,7 @@ export function initDatabase(dbPath) {
     'INTEGER REFERENCES tracks(id) ON DELETE SET NULL'
   );
   ensureColumn(db, 'playlists', 'jingle_every_n', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'playlists', 'shuffle', 'INTEGER NOT NULL DEFAULT 0');
 
   // Seed default station settings
   const insertSetting = db.prepare(
@@ -145,6 +163,8 @@ export function initDatabase(dbPath) {
   );
   insertSetting.run('donation_link', '');
   insertSetting.run('donation_qr_image', '');
+  insertSetting.run('crossfade_seconds', '2');
+  insertSetting.run('audio_limiter_enabled', '1');
 
   // Seed initial admin if none exist
   const adminCount = db.prepare('SELECT COUNT(*) AS cnt FROM admins').get().cnt;

@@ -151,6 +151,21 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
       reason TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS play_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      track_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+      playlist_id INTEGER REFERENCES playlists(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL DEFAULT '',
+      playlist_name TEXT NOT NULL DEFAULT '',
+      started_at_ms INTEGER NOT NULL,
+      is_request INTEGER NOT NULL DEFAULT 0,
+      listener_name TEXT NOT NULL DEFAULT '',
+      is_jingle INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_play_history_started ON play_history(started_at_ms DESC, id DESC);
 	`
 	if _, err := conn.Exec(schema); err != nil {
 		conn.Close()
@@ -165,6 +180,14 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		conn.Close()
 		return nil, err
 	}
+	if err := ensureColumn(conn, "tracks", "likes_count", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if err := ensureColumn(conn, "tracks", "play_count", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		conn.Close()
+		return nil, err
+	}
 	if _, err := conn.Exec("CREATE INDEX IF NOT EXISTS idx_tracks_file_hash ON tracks(file_hash);"); err != nil {
 		conn.Close()
 		return nil, err
@@ -174,6 +197,10 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		return nil, err
 	}
 	if err := ensureColumn(conn, "playlists", "jingle_every_n", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if err := ensureColumn(conn, "playlists", "shuffle", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		conn.Close()
 		return nil, err
 	}
@@ -193,6 +220,8 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		{"donation_description", "Help keep our radio station commercial-free and broadcasting 24/7."},
 		{"donation_link", ""},
 		{"donation_qr_image", ""},
+		{"crossfade_seconds", "2"},
+		{"audio_limiter_enabled", "1"},
 	}
 	for _, kv := range defaults {
 		if _, err := conn.Exec("INSERT OR IGNORE INTO station_settings (key, value) VALUES (?, ?)", kv[0], kv[1]); err != nil {

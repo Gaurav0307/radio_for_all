@@ -241,3 +241,46 @@ test('Show intro jingle and periodic bumper jingles insert deterministically', (
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Deterministic shuffle produces repeatable track order within a cycle', () => {
+  const { dir, db, t1, t2 } = setupTestDb();
+  try {
+    const insertTrack = db.prepare(
+      "INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, created_at) VALUES (?, ?, ?, 'Artist', '', 60000, 'audio/wav', 1024, ?)"
+    );
+    const t3 = Number(insertTrack.run('t3.wav', 't3.wav', 'Track Three', Date.now()).lastInsertRowid);
+    const t4 = Number(insertTrack.run('t4.wav', 't4.wav', 'Track Four', Date.now()).lastInsertRowid);
+    const t5 = Number(insertTrack.run('t5.wav', 't5.wav', 'Track Five', Date.now()).lastInsertRowid);
+
+    const now = Date.now();
+    const pid = Number(
+      db
+        .prepare(
+          'INSERT INTO playlists (name, description, play_mode, shuffle, is_fallback, is_active, created_at, updated_at) VALUES (?, ?, ?, 1, 0, 1, ?, ?)'
+        )
+        .run('Shuffle Mix', '', 'loop', now, now).lastInsertRowid
+    );
+    [t1, t2, t3, t4, t5].forEach((tid, idx) => {
+      db.prepare('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)').run(pid, tid, idx);
+    });
+    db.prepare(
+      'INSERT INTO schedules (playlist_id, schedule_type, specific_date, start_time, end_time, enabled, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)'
+    ).run(pid, 'date', '2026-12-14', '09:00', '14:00', now);
+
+    const baseMs = localDateAtTime('2026-12-14', '09:00');
+    const a1 = resolveBroadcastState(db, baseMs + 5_000);
+    const a2 = resolveBroadcastState(db, baseMs + 5_000);
+    assert.equal(a1.playlist.shuffle, true);
+    assert.equal(a1.track.id, a2.track.id);
+    assert.deepEqual(
+      a1.upNext.map((t) => t.id),
+      a2.upNext.map((t) => t.id)
+    );
+    // Cycle duration invariant
+    const uniqueIds = new Set([a1.track.id, ...a1.upNext.map((t) => t.id)]);
+    assert.equal(uniqueIds.size, 5);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

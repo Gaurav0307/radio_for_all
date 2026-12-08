@@ -114,7 +114,7 @@ func findLibraryDuplicateGroups(tracks []scheduler.Track) []duplicateGroup {
 func (s *Server) handleAdminGetTracks(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
 	rows, err := s.DB.Query(`
 		SELECT t.id, t.filename, t.original_name, t.title, t.artist, t.album,
-		       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.created_at,
+		       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, t.created_at,
 		       (SELECT COUNT(*) FROM playlist_tracks pt WHERE pt.track_id = t.id) AS playlist_count
 		FROM tracks t
 		ORDER BY t.created_at DESC, t.id DESC
@@ -131,7 +131,7 @@ func (s *Server) handleAdminGetTracks(w http.ResponseWriter, _ *http.Request, _ 
 		var fh sql.NullString
 		if err := rows.Scan(
 			&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-			&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.CreatedAt,
+			&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
 			&t.PlaylistCount,
 		); err == nil {
 			if fh.Valid {
@@ -571,4 +571,61 @@ func (s *Server) handleAdminDismissDuplicateLog(w http.ResponseWriter, r *http.R
 	logID, _ := strconv.ParseInt(r.PathValue("logId"), 10, 64)
 	_, _ = s.DB.Exec("DELETE FROM duplicate_upload_logs WHERE id = ?", logID)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleAdminAnnounceTrack(w http.ResponseWriter, r *http.Request, _ *auth.AdminUser) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "Invalid track id")
+		return
+	}
+	var title, artist string
+	var durMs int64
+	err = s.DB.QueryRow("SELECT title, artist, duration_ms FROM tracks WHERE id = ?", id).Scan(&title, &artist, &durMs)
+	if err != nil || durMs <= 0 {
+		writeError(w, http.StatusNotFound, "Track not found")
+		return
+	}
+
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	_ = decodeJSONBody(r, &body)
+
+	now := time.Now().UnixMilli()
+	playAtMs := now
+	if body.Mode != "immediate" {
+		curState := s.Broadcaster.BuildFullState(now)
+		nextAvail := now
+		if curState.OnAir && curState.Playback != nil {
+			nextAvail = curState.Playback.TrackEndsAtMs
+		}
+		var maxEnd sql.NullInt64
+		_ = s.DB.QueryRow(
+			"SELECT MAX(ends_at_ms) FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?", now,
+		).Scan(&maxEnd)
+		if maxEnd.Valid && maxEnd.Int64 > nextAvail {
+			nextAvail = maxEnd.Int64
+		}
+		playAtMs = nextAvail
+	}
+
+	endsAtMs := playAtMs + durMs
+	res, err := s.DB.Exec(`
+		INSERT INTO song_requests (
+			listener_name, track_id, requested_title, requested_artist,
+			dedication_note, status, play_at_ms, ends_at_ms, created_at, updated_at
+		) VALUES ('Studio DJ', ?, ?, ?, 'Live Studio Announcement', 'queued', ?, ?, ?, ?)
+	`, id, title, artist, playAtMs, endsAtMs, now, now)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	newID, _ := res.LastInsertId()
+	s.Broadcaster.NotifyAdminChange()
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"id":       newID,
+		"playAtMs": playAtMs,
+		"endsAtMs": endsAtMs,
+	})
 }

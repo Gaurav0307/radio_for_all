@@ -269,6 +269,59 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
       await fetch(`${baseUrl}/api/admin/tracks`, { headers: { Cookie: cookieHeader } })
     ).json();
     assert.equal(afterClearData.duplicateLogs.length, 0);
+
+    // 12. Play history, track likes, voice announcement queueing & station backup zip
+    const histRes = await fetch(`${baseUrl}/api/radio/history`);
+    assert.equal(histRes.status, 200);
+    const histData = await histRes.json();
+    assert.ok(Array.isArray(histData.history));
+    assert.ok(histData.history.length >= 1);
+
+    const trackIdToLike = tracksListData.tracks[0].id;
+    const likeRes = await fetch(`${baseUrl}/api/tracks/${trackIdToLike}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'like' }),
+    });
+    assert.equal(likeRes.status, 200);
+    assert.equal((await likeRes.json()).likesCount, 1);
+
+    const unlikeRes = await fetch(`${baseUrl}/api/tracks/${trackIdToLike}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'unlike' }),
+    });
+    assert.equal(unlikeRes.status, 200);
+    assert.equal((await unlikeRes.json()).likesCount, 0);
+
+    const annRes = await fetch(`${baseUrl}/api/admin/tracks/${trackIdToLike}/announce`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+      body: JSON.stringify({ mode: 'next' }),
+    });
+    assert.equal(annRes.status, 201);
+    const annData = await annRes.json();
+    assert.ok(annData.playAtMs > 0);
+
+    const audioCfgRes = await fetch(`${baseUrl}/api/admin/station`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+      body: JSON.stringify({ crossfade_seconds: '3', audio_limiter_enabled: '0' }),
+    });
+    assert.equal(audioCfgRes.status, 200);
+    const stCheck = await (await fetch(`${baseUrl}/api/radio/state`)).json();
+    assert.equal(stCheck.station.crossfade_seconds, '3');
+    assert.equal(stCheck.station.audio_limiter_enabled, '0');
+
+    const backupRes = await fetch(`${baseUrl}/api/admin/backup`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(backupRes.status, 200);
+    assert.equal(backupRes.headers.get('content-type'), 'application/zip');
+    const zipBytes = Buffer.from(await backupRes.arrayBuffer());
+    assert.equal(zipBytes.subarray(0, 4).toString('latin1'), 'PK\x03\x04');
+    assert.ok(zipBytes.includes(Buffer.from('radio.db')));
+    assert.ok(zipBytes.includes(Buffer.from('station_export.json')));
   } finally {
     broadcaster.stop();
     await new Promise((resolve) => server.close(resolve));

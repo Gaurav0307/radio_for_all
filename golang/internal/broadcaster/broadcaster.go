@@ -112,8 +112,62 @@ func (b *Broadcaster) sendToAll(payload []byte) {
 	}
 }
 
+func (b *Broadcaster) recordPlayHistory(state FullState) {
+	if !state.OnAir || state.Track == nil || state.Playback == nil {
+		return
+	}
+	trackID := state.Track.ID
+	startedAtMs := state.Playback.TrackStartedAtMs
+
+	var lastTrackID sql.NullInt64
+	var lastStartedMs sql.NullInt64
+	err := b.db.QueryRow(
+		"SELECT track_id, started_at_ms FROM play_history ORDER BY id DESC LIMIT 1",
+	).Scan(&lastTrackID, &lastStartedMs)
+	if err == nil && lastTrackID.Valid && lastTrackID.Int64 == trackID && lastStartedMs.Valid {
+		diff := lastStartedMs.Int64 - startedAtMs
+		if diff < 0 {
+			diff = -diff
+		}
+		if diff <= 2000 {
+			return
+		}
+	}
+
+	var playlistID any
+	playlistName := ""
+	if state.Playlist != nil {
+		if state.Playlist.ID != nil {
+			playlistID = *state.Playlist.ID
+		}
+		playlistName = state.Playlist.Name
+	}
+	isReq := 0
+	listenerName := ""
+	if state.IsRequest {
+		isReq = 1
+		if state.Request != nil {
+			listenerName = state.Request.ListenerName
+		}
+	}
+	isJingle := 0
+	if state.Track.IsJingle {
+		isJingle = 1
+	}
+
+	_, _ = b.db.Exec(`
+		INSERT INTO play_history (
+			track_id, playlist_id, title, artist, playlist_name, started_at_ms, is_request, listener_name, is_jingle
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, trackID, playlistID, state.Track.Title, state.Track.Artist, playlistName, startedAtMs, isReq, listenerName, isJingle)
+
+	_, _ = b.db.Exec("UPDATE tracks SET play_count = play_count + 1 WHERE id = ?", trackID)
+	_, _ = b.db.Exec("DELETE FROM play_history WHERE id NOT IN (SELECT id FROM play_history ORDER BY id DESC LIMIT 200)")
+}
+
 func (b *Broadcaster) BroadcastState(reason string) FullState {
 	state := b.BuildFullState(time.Now().UnixMilli())
+	b.recordPlayHistory(state)
 	state.Reason = reason
 	b.sendToAll(formatSSE("broadcast_state", state))
 	b.scheduleNextTick(state)
@@ -181,8 +235,16 @@ func (b *Broadcaster) NotifyAdminChange() FullState {
 	return b.BroadcastState("admin_update")
 }
 
+func (b *Broadcaster) NotifyTrackLiked(trackID, likesCount int64) {
+	b.sendToAll(formatSSE("track_liked", map[string]int64{
+		"trackId":    trackID,
+		"likesCount": likesCount,
+	}))
+}
+
 func (b *Broadcaster) Start() {
 	initial := b.BuildFullState(time.Now().UnixMilli())
+	b.recordPlayHistory(initial)
 	b.scheduleNextTick(initial)
 }
 

@@ -1,68 +1,19 @@
 import React, { useEffect, useRef } from 'react';
+import { getExistingAudioEngine } from '../utils/audioEngine.js';
 
-// Cache Web Audio MediaElementSource per <audio> element so it persists
-// cleanly across track changes, pause/play, Tune In/Disconnect, and StrictMode.
-const mediaSourceCache = new WeakMap();
-
-export function ensureAudioVisualizerContext(audio) {
-  if (!audio) return null;
-  let entry = mediaSourceCache.get(audio);
-  if (!entry) {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      const audioCtx = new AudioCtx();
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.78;
-
-      const source = audioCtx.createMediaElementSource(audio);
-      source.connect(analyser);
-      analyser.connect(audioCtx.destination);
-
-      entry = { audioCtx, analyser, source };
-      mediaSourceCache.set(audio, entry);
-    } catch {
-      return null;
-    }
-  }
-  if (entry.audioCtx.state === 'suspended') {
-    entry.audioCtx.resume().catch(() => {});
-  }
-  return entry;
-}
-
-export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, isOnAir, vizColors }) {
+export default function AudioVisualizer({
+  audioRef,
+  isPlaying,
+  isMuted = false,
+  isOnAir,
+  vizColors,
+}) {
   const canvasRef = useRef(null);
-  const analyserRef = useRef(null);
   const stateRef = useRef({ isPlaying, isMuted, isOnAir, vizColors });
 
   useEffect(() => {
     stateRef.current = { isPlaying, isMuted, isOnAir, vizColors };
   }, [isPlaying, isMuted, isOnAir, vizColors]);
-
-  useEffect(() => {
-    const audio = audioRef?.current;
-    if (!audio) return;
-
-    const attach = () => {
-      const entry = ensureAudioVisualizerContext(audio);
-      if (entry) {
-        analyserRef.current = entry.analyser;
-      }
-    };
-
-    if (isPlaying) {
-      attach();
-    }
-
-    audio.addEventListener('play', attach);
-    audio.addEventListener('playing', attach);
-    return () => {
-      audio.removeEventListener('play', attach);
-      audio.removeEventListener('playing', attach);
-    };
-  }, [isPlaying, audioRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -135,8 +86,12 @@ export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, 
         return;
       }
 
-      const { isPlaying: playing, isMuted: muted, isOnAir: onAirFlag, vizColors: colors } =
-        stateRef.current;
+      const {
+        isPlaying: playing,
+        isMuted: muted,
+        isOnAir: onAirFlag,
+        vizColors: colors,
+      } = stateRef.current;
       const activeVisual = playing && !muted && onAirFlag;
 
       const w = canvas.width;
@@ -144,9 +99,10 @@ export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       ctx.clearRect(0, 0, w, h);
 
-      let analyserReady = Boolean(analyserRef.current);
-      if (activeVisual && analyserRef.current) {
-        analyserRef.current.getByteFrequencyData(dataArray);
+      const engine = getExistingAudioEngine(audioRef?.current);
+      const analyser = engine?.analyser || null;
+      if (activeVisual && analyser) {
+        analyser.getByteFrequencyData(dataArray);
       }
 
       phase += activeVisual ? 0.08 : 0.025;
@@ -156,7 +112,7 @@ export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, 
 
       for (let i = 0; i < barCount; i++) {
         let targetRatio;
-        if (activeVisual && analyserReady) {
+        if (activeVisual && analyser) {
           const bin = Math.min(dataArray.length - 1, Math.floor((i / barCount) * 72) + 1);
           targetRatio = Math.max(0.06, dataArray[bin] / 255);
         } else if (activeVisual) {
@@ -170,7 +126,6 @@ export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, 
           targetRatio = 0.05;
         }
 
-        // Smooth rise/fall so transitions between songs or mute/unmute never snap abruptly
         smoothBars[i] += (targetRatio - smoothBars[i]) * 0.35;
         const ratio = smoothBars[i];
 
@@ -192,7 +147,7 @@ export default function AudioVisualizer({ audioRef, isPlaying, isMuted = false, 
       cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
     };
-  }, []);
+  }, [audioRef]);
 
   return (
     <canvas

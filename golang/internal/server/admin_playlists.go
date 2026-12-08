@@ -1,6 +1,8 @@
 package server
 
 import (
+	"archive/zip"
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -207,6 +209,7 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 		PlayMode      string          `json:"playMode"`
 		IsFallback    bool            `json:"isFallback"`
 		IsActive      *bool           `json:"isActive"`
+		Shuffle       bool            `json:"shuffle"`
 		IntroJingleID any             `json:"introJingleId"`
 		JingleEveryN  int             `json:"jingleEveryN"`
 		TrackIDs      []int64         `json:"trackIds"`
@@ -246,6 +249,10 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 	if body.IsActive != nil && !*body.IsActive {
 		isActive = 0
 	}
+	shuffle := 0
+	if body.Shuffle {
+		shuffle = 1
+	}
 
 	var validIntro any
 	if introID := parseOptionalInt64(body.IntroJingleID); introID != nil {
@@ -261,9 +268,9 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 
 	now := time.Now().UnixMilli()
 	res, err := s.DB.Exec(`
-		INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, name, strings.TrimSpace(body.Description), playMode, isFallback, isActive, validIntro, everyN, now, now)
+		INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, name, strings.TrimSpace(body.Description), playMode, isFallback, isActive, validIntro, everyN, shuffle, now, now)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -291,12 +298,12 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 	}
 
 	var curName, curDesc, curMode string
-	var curFallback, curActive, curEveryN int
+	var curFallback, curActive, curEveryN, curShuffle int
 	var curIntro sql.NullInt64
 	err = s.DB.QueryRow(`
-		SELECT name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n
+		SELECT name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle
 		FROM playlists WHERE id = ?
-	`, id).Scan(&curName, &curDesc, &curMode, &curFallback, &curActive, &curIntro, &curEveryN)
+	`, id).Scan(&curName, &curDesc, &curMode, &curFallback, &curActive, &curIntro, &curEveryN, &curShuffle)
 	if err == sql.ErrNoRows {
 		writeError(w, http.StatusNotFound, "Playlist not found")
 		return
@@ -324,6 +331,7 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 		PlayMode      *string         `json:"playMode"`
 		IsFallback    *bool           `json:"isFallback"`
 		IsActive      *bool           `json:"isActive"`
+		Shuffle       *bool           `json:"shuffle"`
 		IntroJingleID any             `json:"introJingleId"`
 		JingleEveryN  *int            `json:"jingleEveryN"`
 		TrackIDs      []int64         `json:"trackIds"`
@@ -397,12 +405,20 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 			nextEveryN = 0
 		}
 	}
+	nextShuffle := curShuffle
+	if body.Shuffle != nil {
+		if *body.Shuffle {
+			nextShuffle = 1
+		} else {
+			nextShuffle = 0
+		}
+	}
 
 	if _, err := s.DB.Exec(`
 		UPDATE playlists
-		SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, updated_at = ?
+		SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, shuffle = ?, updated_at = ?
 		WHERE id = ?
-	`, nextName, nextDesc, nextMode, nextFallback, nextActive, nextIntro, nextEveryN, time.Now().UnixMilli(), id); err != nil {
+	`, nextName, nextDesc, nextMode, nextFallback, nextActive, nextIntro, nextEveryN, nextShuffle, time.Now().UnixMilli(), id); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -569,6 +585,8 @@ func (s *Server) handleAdminUpdateStation(w http.ResponseWriter, r *http.Request
 		DonationTitle        *string `json:"donation_title"`
 		DonationDescription  *string `json:"donation_description"`
 		DonationLink         *string `json:"donation_link"`
+		CrossfadeSeconds     any     `json:"crossfade_seconds"`
+		AudioLimiterEnabled  any     `json:"audio_limiter_enabled"`
 	}
 	if err := decodeJSONBody(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid JSON body")
@@ -625,9 +643,73 @@ func (s *Server) handleAdminUpdateStation(w http.ResponseWriter, r *http.Request
 	if body.DonationLink != nil {
 		upsert("donation_link", truncStr(*body.DonationLink, 500))
 	}
+	if body.CrossfadeSeconds != nil {
+		cfStr := asIntString(body.CrossfadeSeconds)
+		if n, _ := strconv.Atoi(cfStr); n > 10 {
+			cfStr = "10"
+		}
+		upsert("crossfade_seconds", cfStr)
+	}
+	if body.AudioLimiterEnabled != nil {
+		upsert("audio_limiter_enabled", asBoolFlag(body.AudioLimiterEnabled))
+	}
 
 	s.Broadcaster.NotifyAdminChange()
 	writeJSON(w, http.StatusOK, map[string]any{"station": s.Broadcaster.GetStationSettings()})
+}
+
+func (s *Server) handleAdminBackup(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
+	tmpFile := filepath.Join(os.TempDir(), fmt.Sprintf("rfa-backup-%d-%s.db", time.Now().UnixMilli(), randomHex(4)))
+	defer os.Remove(tmpFile)
+
+	escaped := strings.ReplaceAll(tmpFile, "'", "''")
+	if _, err := s.DB.Exec(fmt.Sprintf("VACUUM INTO '%s'", escaped)); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	dbBytes, err := os.ReadFile(tmpFile)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	playlists, _ := scheduler.LoadPlaylistsWithDetails(s.DB)
+	exportPayload := map[string]any{
+		"exportedAt": time.Now().UTC().Format(time.RFC3339),
+		"station":    s.Broadcaster.GetStationSettings(),
+		"playlists":  playlists,
+	}
+	exportJSON, _ := json.MarshalIndent(exportPayload, "", "  ")
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+
+	addZipFile := func(name string, data []byte) {
+		if f, err := zw.Create(name); err == nil {
+			_, _ = f.Write(data)
+		}
+	}
+	addZipFile("radio.db", dbBytes)
+	addZipFile("station_export.json", exportJSON)
+
+	if s.BrandingDir != "" {
+		if entries, err := os.ReadDir(s.BrandingDir); err == nil {
+			for _, ent := range entries {
+				if !ent.IsDir() {
+					if b, err := os.ReadFile(filepath.Join(s.BrandingDir, ent.Name())); err == nil {
+						addZipFile("branding/"+ent.Name(), b)
+					}
+				}
+			}
+		}
+	}
+	_ = zw.Close()
+
+	dateStamp := time.Now().Format("2006-01-02")
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="radio-for-all-backup-%s.zip"`, dateStamp))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(buf.Bytes())
 }
 
 func (s *Server) deleteBrandingFileForKey(settingKey string) {

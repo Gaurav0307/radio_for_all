@@ -328,3 +328,94 @@ func (s *Server) handleCreatePublicRequest(w http.ResponseWriter, r *http.Reques
 		},
 	})
 }
+
+type playHistoryItem struct {
+	ID           int64  `json:"id"`
+	TrackID      *int64 `json:"track_id"`
+	PlaylistID   *int64 `json:"playlist_id"`
+	Title        string `json:"title"`
+	Artist       string `json:"artist"`
+	PlaylistName string `json:"playlist_name"`
+	StartedAtMs  int64  `json:"started_at_ms"`
+	IsRequest    int    `json:"is_request"`
+	ListenerName string `json:"listener_name"`
+	IsJingle     int    `json:"is_jingle"`
+	LikesCount   int64  `json:"likes_count"`
+}
+
+func (s *Server) handleGetRadioHistory(w http.ResponseWriter, _ *http.Request) {
+	rows, err := s.DB.Query(`
+		SELECT ph.id, ph.track_id, ph.playlist_id, ph.title, ph.artist,
+		       ph.playlist_name, ph.started_at_ms, ph.is_request, ph.listener_name, ph.is_jingle,
+		       COALESCE(t.likes_count, 0) AS likes_count
+		FROM play_history ph
+		LEFT JOIN tracks t ON t.id = ph.track_id
+		WHERE ph.is_jingle = 0
+		ORDER BY ph.started_at_ms DESC, ph.id DESC
+		LIMIT 15
+	`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+
+	history := []playHistoryItem{}
+	for rows.Next() {
+		var h playHistoryItem
+		var tid, pid sql.NullInt64
+		if err := rows.Scan(
+			&h.ID, &tid, &pid, &h.Title, &h.Artist, &h.PlaylistName,
+			&h.StartedAtMs, &h.IsRequest, &h.ListenerName, &h.IsJingle, &h.LikesCount,
+		); err == nil {
+			if tid.Valid {
+				v := tid.Int64
+				h.TrackID = &v
+			}
+			if pid.Valid {
+				v := pid.Int64
+				h.PlaylistID = &v
+			}
+			history = append(history, h)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"history": history})
+}
+
+func (s *Server) handleLikeTrack(w http.ResponseWriter, r *http.Request) {
+	trackID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || trackID <= 0 {
+		writeError(w, http.StatusBadRequest, "Invalid track id")
+		return
+	}
+	var curLikes int64
+	if err := s.DB.QueryRow("SELECT likes_count FROM tracks WHERE id = ?", trackID).Scan(&curLikes); err == sql.ErrNoRows {
+		writeError(w, http.StatusNotFound, "Track not found")
+		return
+	} else if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	var body struct {
+		Action string `json:"action"`
+	}
+	_ = decodeJSONBody(r, &body)
+
+	nextLikes := curLikes + 1
+	if body.Action == "unlike" {
+		nextLikes = curLikes - 1
+		if nextLikes < 0 {
+			nextLikes = 0
+		}
+	}
+	if _, err := s.DB.Exec("UPDATE tracks SET likes_count = ? WHERE id = ?", nextLikes, trackID); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	s.Broadcaster.NotifyTrackLiked(trackID, nextLikes)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"trackId":    trackID,
+		"likesCount": nextLikes,
+	})
+}

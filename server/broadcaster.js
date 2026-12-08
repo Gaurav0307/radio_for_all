@@ -52,8 +52,46 @@ export function createBroadcaster(db) {
     res.write(`data: ${JSON.stringify(data)}\n\n`);
   }
 
+  function recordPlayHistory(state) {
+    if (!state?.onAir || !state.track || !state.playback) return;
+    const trackId = state.track.id;
+    const startedAtMs = Math.round(state.playback.trackStartedAtMs);
+    const last = db
+      .prepare('SELECT track_id, started_at_ms FROM play_history ORDER BY id DESC LIMIT 1')
+      .get();
+    if (
+      last &&
+      last.track_id === trackId &&
+      Math.abs(Number(last.started_at_ms) - startedAtMs) <= 2000
+    ) {
+      return;
+    }
+
+    db.prepare(`
+      INSERT INTO play_history (
+        track_id, playlist_id, title, artist, playlist_name, started_at_ms, is_request, listener_name, is_jingle
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      trackId,
+      state.playlist?.id ?? null,
+      state.track.title,
+      state.track.artist,
+      state.playlist?.name || '',
+      startedAtMs,
+      state.isRequest ? 1 : 0,
+      state.request?.listenerName || '',
+      state.track.isJingle ? 1 : 0
+    );
+
+    db.prepare('UPDATE tracks SET play_count = play_count + 1 WHERE id = ?').run(trackId);
+    db.prepare(
+      'DELETE FROM play_history WHERE id NOT IN (SELECT id FROM play_history ORDER BY id DESC LIMIT 200)'
+    ).run();
+  }
+
   function broadcastState(reason = 'tick') {
     const state = buildFullState(Date.now());
+    recordPlayHistory(state);
     for (const res of clients) {
       try {
         sendSse(res, 'broadcast_state', { ...state, reason });
@@ -125,8 +163,19 @@ export function createBroadcaster(db) {
     return broadcastState('admin_update');
   }
 
+  function notifyTrackLiked(trackId, likesCount) {
+    for (const res of clients) {
+      try {
+        sendSse(res, 'track_liked', { trackId, likesCount });
+      } catch {
+        clients.delete(res);
+      }
+    }
+  }
+
   function start() {
     const initial = buildFullState(Date.now());
+    recordPlayHistory(initial);
     scheduleNextTick(initial);
   }
 
@@ -151,6 +200,7 @@ export function createBroadcaster(db) {
     addClient,
     buildFullState,
     notifyAdminChange,
+    notifyTrackLiked,
     getStationSettings,
   };
 }

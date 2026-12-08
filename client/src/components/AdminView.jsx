@@ -28,8 +28,15 @@ import {
   QrCode,
   Eye,
   EyeOff,
+  FolderOpen,
+  Mic,
+  Shuffle,
+  Heart,
+  Download,
+  Volume2,
 } from 'lucide-react';
 import PlaylistEditorModal from './PlaylistEditorModal.jsx';
+import VoiceRecorderModal from './VoiceRecorderModal.jsx';
 import { ACCENT_THEMES } from '../utils/theme.js';
 import {
   describeSchedule,
@@ -60,6 +67,8 @@ export default function AdminView({ onBackToRadio }) {
     station_announcement: '',
     default_jingle_id: '',
     jingle_interval_tracks: '0',
+    crossfade_seconds: '2',
+    audio_limiter_enabled: '1',
     requests_enabled: '1',
     artworkUrl: null,
     donation_enabled: '0',
@@ -75,6 +84,7 @@ export default function AdminView({ onBackToRadio }) {
 
   const [editorPlaylist, setEditorPlaylist] = useState(null);
   const [showEditor, setShowEditor] = useState(false);
+  const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
 
   // Media library states
   const [trackSearch, setTrackSearch] = useState('');
@@ -86,6 +96,7 @@ export default function AdminView({ onBackToRadio }) {
   const [previewTrackId, setPreviewTrackId] = useState(null);
   const previewAudioRef = useRef(null);
   const libraryUploadRef = useRef(null);
+  const folderUploadRef = useRef(null);
   const jingleUploadRef = useRef(null);
   const artworkUploadRef = useRef(null);
   const donationQrUploadRef = useRef(null);
@@ -218,14 +229,28 @@ export default function AdminView({ onBackToRadio }) {
   };
 
   const handleBulkLibraryUpload = async (fileList, asJingle = false) => {
-    const files = Array.from(fileList || []);
-    if (files.length === 0) return;
+    const audioExtRe = /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i;
+    const files = Array.from(fileList || [])
+      .filter((f) => f.type?.startsWith('audio/') || audioExtRe.test(f.name))
+      .sort((a, b) =>
+        (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name)
+      );
+    if (files.length === 0) {
+      if (fileList && fileList.length > 0) {
+        setLibraryError('No supported audio files found in selection (MP3, WAV, OGG, M4A, AAC, FLAC, OPUS).');
+      }
+      if (folderUploadRef.current) folderUploadRef.current.value = '';
+      if (libraryUploadRef.current) libraryUploadRef.current.value = '';
+      if (jingleUploadRef.current) jingleUploadRef.current.value = '';
+      return;
+    }
 
     const maxBytes = 500 * 1024 * 1024;
     const oversized = files.find((f) => f.size > maxBytes);
     if (oversized) {
       setLibraryError(`"${oversized.name}" exceeds the 500 MB per-file upload limit.`);
       if (libraryUploadRef.current) libraryUploadRef.current.value = '';
+      if (folderUploadRef.current) folderUploadRef.current.value = '';
       if (jingleUploadRef.current) jingleUploadRef.current.value = '';
       return;
     }
@@ -268,7 +293,30 @@ export default function AdminView({ onBackToRadio }) {
     } finally {
       setLibraryUploading(false);
       if (libraryUploadRef.current) libraryUploadRef.current.value = '';
+      if (folderUploadRef.current) folderUploadRef.current.value = '';
       if (jingleUploadRef.current) jingleUploadRef.current.value = '';
+    }
+  };
+
+  const handleAnnounceTrack = async (track) => {
+    setLibraryError('');
+    setLibraryNotice('');
+    try {
+      const res = await fetch(`/api/admin/tracks/${track.id}/announce`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'next' }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLibraryError(data.error || 'Could not queue announcement.');
+        return;
+      }
+      setLibraryNotice(`"${track.title}" queued to air next right after the current track!`);
+      loadAdminData();
+      setTimeout(() => setLibraryNotice(''), 4000);
+    } catch {
+      setLibraryError('Failed to queue announcement.');
     }
   };
 
@@ -840,6 +888,13 @@ export default function AdminView({ onBackToRadio }) {
                           {pl.tracks.length} tracks • {formatDurationMs(pl.totalDurationMs)}
                         </span>
 
+                        {Boolean(pl.shuffle) && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-medium">
+                            <Shuffle className="w-3 h-3" />
+                            Shuffle
+                          </span>
+                        )}
+
                         {Boolean(pl.is_fallback) && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-300 font-medium">
                             <Sparkles className="w-3 h-3" />
@@ -912,6 +967,15 @@ export default function AdminView({ onBackToRadio }) {
                   onChange={(e) => handleBulkLibraryUpload(e.target.files, false)}
                 />
                 <input
+                  ref={folderUploadRef}
+                  type="file"
+                  webkitdirectory=""
+                  directory=""
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleBulkLibraryUpload(e.target.files, false)}
+                />
+                <input
                   ref={jingleUploadRef}
                   type="file"
                   accept="audio/*"
@@ -928,12 +992,27 @@ export default function AdminView({ onBackToRadio }) {
                   {libraryUploading ? 'Uploading...' : 'Upload Music Files'}
                 </button>
                 <button
+                  onClick={() => folderUploadRef.current?.click()}
+                  disabled={libraryUploading}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 font-semibold text-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  <FolderOpen className="w-4 h-4 text-amber-400" />
+                  Upload Folder
+                </button>
+                <button
                   onClick={() => jingleUploadRef.current?.click()}
                   disabled={libraryUploading}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 font-semibold text-sm transition cursor-pointer disabled:opacity-50"
                 >
                   <Megaphone className="w-4 h-4" />
                   Upload Jingle / Announcement
+                </button>
+                <button
+                  onClick={() => setShowVoiceRecorder(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-semibold text-sm transition cursor-pointer"
+                >
+                  <Mic className="w-4 h-4" />
+                  Record Voice Announcement
                 </button>
               </div>
             </div>
@@ -1223,12 +1302,35 @@ export default function AdminView({ onBackToRadio }) {
                         </div>
 
                         <div className="flex items-center gap-3 text-xs text-zinc-400 shrink-0">
+                          <span
+                            className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-400"
+                            title="Broadcast plays"
+                          >
+                            <Play className="w-3 h-3 text-amber-400" />
+                            {t.play_count || 0}
+                          </span>
+                          <span
+                            className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-400"
+                            title="Listener likes"
+                          >
+                            <Heart className="w-3 h-3 text-rose-400" />
+                            {t.likes_count || 0}
+                          </span>
                           <span className="font-mono-tech">
                             {formatDurationMs(t.duration_ms)}
                           </span>
                           <span className="hidden sm:inline text-zinc-500">
                             {formatBytes(t.size_bytes)}
                           </span>
+                          {Boolean(t.is_jingle) && (
+                            <button
+                              onClick={() => handleAnnounceTrack(t)}
+                              className="px-2 py-1 rounded-lg border bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25 text-[11px] font-semibold transition cursor-pointer"
+                              title="Queue to air right after the current playing track"
+                            >
+                              Air Next
+                            </button>
+                          )}
                           <button
                             onClick={() => handleToggleTrackJingle(t)}
                             className={`px-2 py-1 rounded-lg border text-[11px] transition cursor-pointer ${
@@ -1520,7 +1622,7 @@ export default function AdminView({ onBackToRadio }) {
 
         {/* TAB 4: STATION SETTINGS & BRANDING */}
         {activeTab === 'settings' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <form
               onSubmit={handleSaveStation}
               className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-5"
@@ -1696,6 +1798,58 @@ export default function AdminView({ onBackToRadio }) {
                     <option value="5">Every 5 songs</option>
                     <option value="8">Every 8 songs</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Audio Engine: Crossfade & Loudness Limiter */}
+              <div className="pt-2 border-t border-zinc-800 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-amber-400" />
+                  Audio Transitions & Broadcast Limiter
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">
+                      Track Crossfade Duration
+                    </label>
+                    <select
+                      value={station.crossfade_seconds ?? '2'}
+                      onChange={(e) =>
+                        setStation((s) => ({ ...s, crossfade_seconds: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
+                    >
+                      <option value="0">Off (Hard Cut)</option>
+                      <option value="1">1 second</option>
+                      <option value="2">2 seconds (Recommended)</option>
+                      <option value="3">3 seconds</option>
+                      <option value="5">5 seconds</option>
+                    </select>
+                  </div>
+                  <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-medium text-white">Broadcast Loudness Limiter</div>
+                      <div className="text-[11px] text-zinc-400">
+                        Levels volume across loud & quiet tracks
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleToggleStationFlag(
+                          'audio_limiter_enabled',
+                          station.audio_limiter_enabled === '0'
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer shrink-0 ${
+                        station.audio_limiter_enabled !== '0'
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                      }`}
+                    >
+                      {station.audio_limiter_enabled !== '0' ? 'Enabled' : 'Bypassed'}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1881,68 +2035,106 @@ export default function AdminView({ onBackToRadio }) {
               </div>
             </form>
 
-            <form
-              onSubmit={handleChangePassword}
-              className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-4"
-            >
-              <h2 className="text-lg font-bold text-white">Admin Credentials</h2>
-              {pwError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
-                  {pwError}
-                </div>
-              )}
-              {pwNotice && (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
-                  {pwNotice}
-                </div>
-              )}
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">
-                  New Username (optional, keep blank to keep "{admin.username}")
-                </label>
-                <input
-                  type="text"
-                  value={pwForm.newUsername}
-                  onChange={(e) =>
-                    setPwForm((f) => ({ ...f, newUsername: e.target.value }))
-                  }
-                  placeholder={admin.username}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Current Password *</label>
-                <input
-                  type="password"
-                  value={pwForm.currentPassword}
-                  onChange={(e) =>
-                    setPwForm((f) => ({ ...f, currentPassword: e.target.value }))
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">
-                  New Password * (min 6 characters)
-                </label>
-                <input
-                  type="password"
-                  value={pwForm.newPassword}
-                  onChange={(e) =>
-                    setPwForm((f) => ({ ...f, newPassword: e.target.value }))
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-sm cursor-pointer"
+            <div className="space-y-6">
+              <form
+                onSubmit={handleChangePassword}
+                className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-4"
               >
-                Update Admin Login
-              </button>
-            </form>
+                <h2 className="text-lg font-bold text-white">Admin Credentials</h2>
+                {pwError && (
+                  <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+                    {pwError}
+                  </div>
+                )}
+                {pwNotice && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+                    {pwNotice}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    New Username (optional, keep blank to keep "{admin.username}")
+                  </label>
+                  <input
+                    type="text"
+                    value={pwForm.newUsername}
+                    onChange={(e) =>
+                      setPwForm((f) => ({ ...f, newUsername: e.target.value }))
+                    }
+                    placeholder={admin.username}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Current Password *</label>
+                  <input
+                    type="password"
+                    value={pwForm.currentPassword}
+                    onChange={(e) =>
+                      setPwForm((f) => ({ ...f, currentPassword: e.target.value }))
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    New Password * (min 6 characters)
+                  </label>
+                  <input
+                    type="password"
+                    value={pwForm.newPassword}
+                    onChange={(e) =>
+                      setPwForm((f) => ({ ...f, newPassword: e.target.value }))
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-sm cursor-pointer"
+                >
+                  Update Admin Login
+                </button>
+              </form>
+
+              {/* 1-Click Station Backup */}
+              <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Download className="w-5 h-5 text-amber-400 shrink-0" />
+                    1-Click Station Backup
+                  </h2>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Download a portable ZIP archive with a consistent snapshot of your station database, playlists, schedules, and custom branding assets.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-[11px] text-zinc-300">
+                  <span className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 font-mono-tech">
+                    radio.db
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 font-mono-tech">
+                    station_export.json
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 font-mono-tech">
+                    branding/*
+                  </span>
+                </div>
+
+                <div>
+                  <a
+                    href="/api/admin/backup"
+                    download
+                    className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-sm transition cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 text-amber-400" />
+                    Download Station Backup (.zip)
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </main>
@@ -1956,6 +2148,22 @@ export default function AdminView({ onBackToRadio }) {
           onSaved={() => {
             setShowEditor(false);
             loadAdminData();
+          }}
+        />
+      )}
+
+      {showVoiceRecorder && (
+        <VoiceRecorderModal
+          onClose={() => setShowVoiceRecorder(false)}
+          onSaved={(savedTrack, airNext) => {
+            setShowVoiceRecorder(false);
+            setLibraryNotice(
+              airNext
+                ? `Voice announcement "${savedTrack?.title || 'Recording'}" saved and queued next on air!`
+                : `Voice announcement "${savedTrack?.title || 'Recording'}" saved to Jingles library.`
+            );
+            loadAdminData();
+            setTimeout(() => setLibraryNotice(''), 4000);
           }}
         />
       )}

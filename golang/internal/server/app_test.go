@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
@@ -283,6 +284,63 @@ func TestEndToEndGoSingleBinaryServer(t *testing.T) {
 	stateAfterReq.Body.Close()
 	if !stReq.OnAir || !stReq.IsRequest || stReq.Request == nil || stReq.Request.ListenerName != "Maya" {
 		t.Fatalf("expected live listener request airing, got %+v", stReq)
+	}
+
+	// 8. History, Track Likes, Announce Next, Crossfade/Limiter & ZIP Backup
+	histResp, _ := http.Get(ts.URL + "/api/radio/history")
+	var histData struct {
+		History []map[string]any `json:"history"`
+	}
+	_ = json.NewDecoder(histResp.Body).Decode(&histData)
+	histResp.Body.Close()
+	if histResp.StatusCode != 200 || len(histData.History) == 0 {
+		t.Fatalf("expected non-empty play history, status=%d len=%d", histResp.StatusCode, len(histData.History))
+	}
+
+	likeBody, _ := json.Marshal(map[string]string{"action": "like"})
+	likeResp, _ := http.Post(ts.URL+"/api/tracks/"+jsonNumber(track.ID)+"/like", "application/json", bytes.NewReader(likeBody))
+	var likeRes struct {
+		LikesCount int `json:"likesCount"`
+	}
+	_ = json.NewDecoder(likeResp.Body).Decode(&likeRes)
+	likeResp.Body.Close()
+	if likeResp.StatusCode != 200 || likeRes.LikesCount != 1 {
+		t.Fatalf("expected likesCount=1, got status=%d likes=%d", likeResp.StatusCode, likeRes.LikesCount)
+	}
+
+	annPayload, _ := json.Marshal(map[string]string{"mode": "next"})
+	annResp := doAuthReq("POST", ts.URL+"/api/admin/tracks/"+jsonNumber(track.ID)+"/announce", bytes.NewReader(annPayload), "application/json")
+	annResp.Body.Close()
+	if annResp.StatusCode != 201 {
+		t.Fatalf("expected 201 from announce, got %d", annResp.StatusCode)
+	}
+
+	audioCfg, _ := json.Marshal(map[string]any{
+		"crossfade_seconds":     "4",
+		"audio_limiter_enabled": "0",
+	})
+	audioCfgResp := doAuthReq("PUT", ts.URL+"/api/admin/station", bytes.NewReader(audioCfg), "application/json")
+	audioCfgResp.Body.Close()
+	if audioCfgResp.StatusCode != 200 {
+		t.Fatalf("expected 200 updating audio config, got %d", audioCfgResp.StatusCode)
+	}
+
+	bkpResp := doAuthReq("GET", ts.URL+"/api/admin/backup", nil, "")
+	bkpBytes, _ := io.ReadAll(bkpResp.Body)
+	bkpResp.Body.Close()
+	if bkpResp.StatusCode != 200 || bkpResp.Header.Get("Content-Type") != "application/zip" {
+		t.Fatalf("unexpected backup response: status=%d ct=%s", bkpResp.StatusCode, bkpResp.Header.Get("Content-Type"))
+	}
+	zr, err := zip.NewReader(bytes.NewReader(bkpBytes), int64(len(bkpBytes)))
+	if err != nil {
+		t.Fatalf("invalid backup zip: %v", err)
+	}
+	found := map[string]bool{}
+	for _, f := range zr.File {
+		found[f.Name] = true
+	}
+	if !found["radio.db"] || !found["station_export.json"] {
+		t.Fatalf("expected radio.db and station_export.json in backup zip, got %+v", found)
 	}
 }
 

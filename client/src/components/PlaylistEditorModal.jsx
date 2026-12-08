@@ -14,7 +14,10 @@ import {
   Sparkles,
   Check,
   FolderPlus,
+  FolderOpen,
   Megaphone,
+  Shuffle,
+  GripVertical,
 } from 'lucide-react';
 import {
   DAY_NAMES_SHORT,
@@ -63,6 +66,7 @@ export default function PlaylistEditorModal({
   const [description, setDescription] = useState(playlist?.description || '');
   const [playMode, setPlayMode] = useState(playlist?.play_mode || 'loop');
   const [isFallback, setIsFallback] = useState(Boolean(playlist?.is_fallback));
+  const [shuffle, setShuffle] = useState(Boolean(playlist?.shuffle));
   const [isActive, setIsActive] = useState(
     playlist ? Boolean(playlist.is_active) : true
   );
@@ -87,7 +91,10 @@ export default function PlaylistEditorModal({
   const [uploadStatus, setUploadStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dragIndex, setDragIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
   const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
 
   const totalDurationMs = selectedTracks.reduce(
     (sum, t) => sum + (Number(t.duration_ms) || 0),
@@ -95,8 +102,20 @@ export default function PlaylistEditorModal({
   );
 
   const handleLocalFileUpload = async (fileList) => {
-    const files = Array.from(fileList || []);
-    if (files.length === 0) return;
+    const audioExtRe = /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i;
+    const files = Array.from(fileList || [])
+      .filter((f) => f.type?.startsWith('audio/') || audioExtRe.test(f.name))
+      .sort((a, b) =>
+        (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name)
+      );
+    if (files.length === 0) {
+      if (fileList && fileList.length > 0) {
+        setError('No supported audio files found in that selection (MP3, WAV, OGG, M4A, AAC, FLAC, OPUS).');
+      }
+      if (folderInputRef.current) folderInputRef.current.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     const maxBytes = 500 * 1024 * 1024;
     const oversized = files.find((f) => f.size > maxBytes);
@@ -156,7 +175,24 @@ export default function PlaylistEditorModal({
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (folderInputRef.current) folderInputRef.current.value = '';
     }
+  };
+
+  const handleTrackDrop = (dropIdx) => {
+    if (dragIndex === null || dragIndex === dropIdx) {
+      setDragIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+    setSelectedTracks((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(dragIndex, 1);
+      copy.splice(dropIdx, 0, moved);
+      return copy;
+    });
+    setDragIndex(null);
+    setDragOverIndex(null);
   };
 
   const moveTrack = (index, delta) => {
@@ -235,6 +271,7 @@ export default function PlaylistEditorModal({
         description: description.trim(),
         playMode,
         isFallback,
+        shuffle,
         isActive,
         introJingleId: introJingleId ? Number(introJingleId) : null,
         jingleEveryN: Math.max(0, Number(jingleEveryN) || 0),
@@ -402,6 +439,17 @@ export default function PlaylistEditorModal({
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   Use as 24/7 Fallback Auto-DJ when nothing else is scheduled
                 </label>
+
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={shuffle}
+                    onChange={(e) => setShuffle(e.target.checked)}
+                    className="accent-emerald-500 rounded"
+                  />
+                  <Shuffle className="w-3.5 h-3.5 text-emerald-400" />
+                  Shuffle track order (Deterministic per cycle)
+                </label>
               </div>
             </div>
           </div>
@@ -428,6 +476,15 @@ export default function PlaylistEditorModal({
                   className="hidden"
                   onChange={(e) => handleLocalFileUpload(e.target.files)}
                 />
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  webkitdirectory=""
+                  directory=""
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleLocalFileUpload(e.target.files)}
+                />
                 <button
                   type="button"
                   disabled={uploading}
@@ -435,7 +492,17 @@ export default function PlaylistEditorModal({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition cursor-pointer disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{uploading ? 'Uploading...' : 'Select Local Music Files'}</span>
+                  <span>{uploading ? 'Uploading...' : 'Select Files'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => folderInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-xs transition cursor-pointer disabled:opacity-50"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Select Folder</span>
                 </button>
 
                 <button
@@ -520,9 +587,35 @@ export default function PlaylistEditorModal({
                 {selectedTracks.map((t, idx) => (
                   <div
                     key={`${t.id}-${idx}`}
-                    className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                    draggable
+                    onDragStart={() => setDragIndex(idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (dragOverIndex !== idx) setDragOverIndex(idx);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleTrackDrop(idx);
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition ${
+                      dragOverIndex === idx && dragIndex !== idx
+                        ? 'bg-amber-500/15 ring-1 ring-inset ring-amber-500/50'
+                        : dragIndex === idx
+                          ? 'opacity-40'
+                          : 'hover:bg-zinc-900/60'
+                    }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing shrink-0"
+                        title="Drag to reorder"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </span>
                       <span className="w-6 text-center text-xs font-mono-tech text-zinc-500">
                         {idx + 1}
                       </span>

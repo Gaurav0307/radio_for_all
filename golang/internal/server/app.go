@@ -69,6 +69,8 @@ func NewApp(cfg AppConfig) (*App, error) {
 	mux.HandleFunc("GET /api/radio/catalog", srv.handleRadioCatalog)
 	mux.HandleFunc("GET /api/radio/requests", srv.handleGetPublicRequests)
 	mux.HandleFunc("POST /api/radio/requests", srv.handleCreatePublicRequest)
+	mux.HandleFunc("GET /api/radio/history", srv.handleGetRadioHistory)
+	mux.HandleFunc("POST /api/tracks/{id}/like", srv.handleLikeTrack)
 
 	// Admin Auth
 	mux.HandleFunc("GET /api/admin/me", srv.handleAdminMe)
@@ -83,6 +85,7 @@ func NewApp(cfg AppConfig) (*App, error) {
 	mux.HandleFunc("DELETE /api/admin/tracks/{id}", srv.requireAdmin(srv.handleAdminDeleteTrack))
 	mux.HandleFunc("DELETE /api/admin/tracks/duplicates/logs", srv.requireAdmin(srv.handleAdminClearDuplicateLogs))
 	mux.HandleFunc("DELETE /api/admin/tracks/duplicates/logs/{logId}", srv.requireAdmin(srv.handleAdminDismissDuplicateLog))
+	mux.HandleFunc("POST /api/admin/tracks/{id}/announce", srv.requireAdmin(srv.handleAdminAnnounceTrack))
 
 	// Admin Playlists & Simulator
 	mux.HandleFunc("GET /api/admin/playlists", srv.requireAdmin(srv.handleAdminGetPlaylists))
@@ -98,6 +101,7 @@ func NewApp(cfg AppConfig) (*App, error) {
 	mux.HandleFunc("DELETE /api/admin/station/artwork", srv.requireAdmin(srv.handleBrandingDelete("station_artwork")))
 	mux.HandleFunc("POST /api/admin/station/donation-qr", srv.requireAdmin(srv.handleBrandingUpload("qr", "donation_qr_image")))
 	mux.HandleFunc("DELETE /api/admin/station/donation-qr", srv.requireAdmin(srv.handleBrandingDelete("donation_qr_image")))
+	mux.HandleFunc("GET /api/admin/backup", srv.requireAdmin(srv.handleAdminBackup))
 
 	// Admin Song Requests
 	mux.HandleFunc("GET /api/admin/requests", srv.requireAdmin(srv.handleAdminGetRequests))

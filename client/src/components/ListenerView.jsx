@@ -20,8 +20,11 @@ import {
   QrCode,
   ExternalLink,
   Heart,
+  Shuffle,
+  History,
 } from 'lucide-react';
-import AudioVisualizer, { ensureAudioVisualizerContext } from './AudioVisualizer.jsx';
+import AudioVisualizer from './AudioVisualizer.jsx';
+import { getOrCreateAudioEngine } from '../utils/audioEngine.js';
 import { getAccentTheme } from '../utils/theme.js';
 import {
   describeSchedule,
@@ -108,19 +111,48 @@ export default function ListenerView({ onOpenAdmin }) {
   const [volume, setVolume] = useState(0.85);
   const [syncNotice, setSyncNotice] = useState('');
   const [audioError, setAudioError] = useState('');
+  const [historyList, setHistoryList] = useState([]);
+  const [likedTrackIds, setLikedTrackIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('rfa_liked_tracks') || '{}') || {};
+    } catch {
+      return {};
+    }
+  });
+  const [likingId, setLikingId] = useState(null);
 
+  const deckARef = useRef(null);
+  const deckBRef = useRef(null);
   const audioRef = useRef(null);
-  const preloadAudioRef = useRef(null);
-  const preloadedTrackIdRef = useRef(null);
+  const engineRef = useRef(null);
+  const activeDeckIdxRef = useRef(0);
+  const standbyLoadedTrackIdRef = useRef(null);
+  const pendingSeekRef = useRef({ deckIdx: null, sec: null });
+  const broadcastRef = useRef(null);
   const clockOffsetRef = useRef(0);
   const loadedSignatureRef = useRef('');
   const lastStateSignatureRef = useRef('');
-  const pendingSeekSecRef = useRef(null);
   const tunedInRef = useRef(false);
 
   useEffect(() => {
     tunedInRef.current = tunedIn;
   }, [tunedIn]);
+
+  useEffect(() => {
+    broadcastRef.current = broadcast;
+  }, [broadcast]);
+
+  const ensureEngine = useCallback(() => {
+    const engine = getOrCreateAudioEngine(deckARef.current, deckBRef.current);
+    if (engine) {
+      engineRef.current = engine;
+      engine.resume();
+    }
+    if (!audioRef.current) {
+      audioRef.current = activeDeckIdxRef.current === 0 ? deckARef.current : deckBRef.current;
+    }
+    return engine;
+  }, []);
 
   const fetchSchedule = useCallback(async () => {
     try {
@@ -154,6 +186,18 @@ export default function ListenerView({ onOpenAdmin }) {
     }
   }, []);
 
+  const fetchHistory = useCallback(async () => {
+    try {
+      const res = await fetch('/api/radio/history?limit=15');
+      if (res.ok) {
+        const data = await res.json();
+        setHistoryList(data.history || []);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const computeExpectedOffsetSec = useCallback((state) => {
     if (!state?.onAir || !state.playback) return 0;
     const serverNow = Date.now() + clockOffsetRef.current;
@@ -164,14 +208,24 @@ export default function ListenerView({ onOpenAdmin }) {
 
   const syncAudioToState = useCallback(
     (state, forcePlay = false) => {
-      const audio = audioRef.current;
-      if (!audio) return;
+      const deckA = deckARef.current;
+      const deckB = deckBRef.current;
+      if (!deckA || !deckB) return;
+
+      const decks = [deckA, deckB];
+      const activeIdx = activeDeckIdxRef.current;
+      const activeDeck = decks[activeIdx];
+      audioRef.current = activeDeck;
 
       if (!state?.onAir || !state.track) {
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
+        for (const d of decks) {
+          d.pause();
+          d.removeAttribute('src');
+          d.load();
+        }
+        standbyLoadedTrackIdRef.current = null;
         loadedSignatureRef.current = '';
+        pendingSeekRef.current = { deckIdx: null, sec: null };
         setIsPlaying(false);
         return;
       }
@@ -182,14 +236,57 @@ export default function ListenerView({ onOpenAdmin }) {
       const expectedSec = computeExpectedOffsetSec(state);
 
       if (loadedSignatureRef.current !== sig) {
+        const wasPlayingPrev = Boolean(loadedSignatureRef.current) && !activeDeck.paused;
+        const crossfadeSec = Math.max(0, Math.min(10, Number(state.station?.crossfade_seconds ?? 2) || 0));
+        const shouldSwitchDeck = wasPlayingPrev || standbyLoadedTrackIdRef.current === state.track.id;
+        const nextIdx = shouldSwitchDeck ? 1 - activeIdx : activeIdx;
+        const nextDeck = decks[nextIdx];
+        const prevDeck = decks[activeIdx];
+
         loadedSignatureRef.current = sig;
-        // Skip seeking on fresh track starts (< 1.2s in) to avoid an extra range round-trip
-        pendingSeekSecRef.current = expectedSec > 1.2 ? expectedSec : null;
         setAudioError('');
-        audio.playbackRate = 1.0;
-        audio.src = state.track.streamUrl;
-        audio.load();
-        audio
+        const targetSeek = expectedSec > 1.2 ? expectedSec : null;
+
+        const alreadyPreloaded = nextIdx !== activeIdx && standbyLoadedTrackIdRef.current === state.track.id;
+        standbyLoadedTrackIdRef.current = null;
+        nextDeck.playbackRate = 1.0;
+
+        if (!alreadyPreloaded) {
+          pendingSeekRef.current = { deckIdx: nextIdx, sec: targetSeek };
+          nextDeck.src = state.track.streamUrl;
+          nextDeck.load();
+        } else if (nextDeck.readyState >= 1) {
+          pendingSeekRef.current = { deckIdx: null, sec: null };
+          const seekTo = targetSeek || 0;
+          if (Number.isFinite(nextDeck.duration) && nextDeck.duration > 0) {
+            nextDeck.currentTime = Math.min(Math.max(0, nextDeck.duration - 0.25), seekTo);
+          } else {
+            nextDeck.currentTime = seekTo;
+          }
+        } else {
+          pendingSeekRef.current = { deckIdx: nextIdx, sec: targetSeek };
+        }
+
+        const engine = ensureEngine();
+        activeDeckIdxRef.current = nextIdx;
+        audioRef.current = nextDeck;
+
+        if (engine) {
+          const effectiveFade = wasPlayingPrev && nextIdx !== activeIdx ? crossfadeSec : 0;
+          engine.switchDecks(activeIdx, nextIdx, effectiveFade, () => {
+            if (prevDeck !== nextDeck) {
+              prevDeck.pause();
+              prevDeck.removeAttribute('src');
+              prevDeck.load();
+            }
+          });
+        } else if (prevDeck !== nextDeck) {
+          prevDeck.pause();
+          prevDeck.removeAttribute('src');
+          prevDeck.load();
+        }
+
+        nextDeck
           .play()
           .then(() => {
             setIsPlaying(true);
@@ -202,30 +299,30 @@ export default function ListenerView({ onOpenAdmin }) {
           });
       } else {
         // Never interrupt active buffering/seeking
-        if (!audio.seeking && audio.readyState >= 3) {
-          const drift = expectedSec - audio.currentTime; // positive = behind live clock
+        if (!activeDeck.seeking && activeDeck.readyState >= 3) {
+          const drift = expectedSec - activeDeck.currentTime; // positive = behind live clock
           const absDrift = Math.abs(drift);
           if (absDrift > 10) {
-            audio.playbackRate = 1.0;
-            audio.currentTime = expectedSec;
+            activeDeck.playbackRate = 1.0;
+            activeDeck.currentTime = expectedSec;
             setSyncNotice('Resynced to live broadcast');
             setTimeout(() => setSyncNotice(''), 2500);
           } else if (absDrift > 2.5) {
             // Smooth rate catch-up prevents audio jumps and Wi-Fi re-buffering stutters
-            audio.playbackRate = drift > 0 ? 1.04 : 0.96;
-          } else if (absDrift < 0.8 && audio.playbackRate !== 1.0) {
-            audio.playbackRate = 1.0;
+            activeDeck.playbackRate = drift > 0 ? 1.04 : 0.96;
+          } else if (absDrift < 0.8 && activeDeck.playbackRate !== 1.0) {
+            activeDeck.playbackRate = 1.0;
           }
         }
-        if (audio.paused && (tunedInRef.current || forcePlay)) {
-          audio
+        if (activeDeck.paused && (tunedInRef.current || forcePlay)) {
+          activeDeck
             .play()
             .then(() => setIsPlaying(true))
             .catch(() => {});
         }
       }
     },
-    [computeExpectedOffsetSec]
+    [computeExpectedOffsetSec, ensureEngine]
   );
 
   // Connect to SSE stream for instant live track transitions & schedule updates
@@ -245,6 +342,7 @@ export default function ListenerView({ onOpenAdmin }) {
 
     fetchSchedule();
     fetchRequestsAndCatalog();
+    fetchHistory();
 
     const es = new EventSource('/api/radio/events');
 
@@ -257,7 +355,9 @@ export default function ListenerView({ onOpenAdmin }) {
         const visualSig = JSON.stringify({
           onAir: data.onAir,
           pl: data.playlist?.id,
+          sh: data.playlist?.shuffle,
           tr: data.track?.id,
+          tl: data.track?.likesCount,
           st: data.playback?.trackStartedAtMs,
           lc: data.listenerCount,
           sn: data.station,
@@ -270,10 +370,30 @@ export default function ListenerView({ onOpenAdmin }) {
         if (data.reason === 'admin_update' || data.reason === 'transition') {
           fetchSchedule();
           fetchRequestsAndCatalog();
+          fetchHistory();
         }
         syncAudioToState(data, false);
       } catch {
         // ignore parse errors
+      }
+    });
+
+    es.addEventListener('track_liked', (e) => {
+      try {
+        const { trackId, likesCount } = JSON.parse(e.data);
+        setBroadcast((prev) => {
+          if (!prev) return prev;
+          const next = { ...prev };
+          if (next.track?.id === trackId) {
+            next.track = { ...next.track, likesCount };
+          }
+          return next;
+        });
+        setHistoryList((prev) =>
+          prev.map((h) => (h.track_id === trackId ? { ...h, likes_count: likesCount } : h))
+        );
+      } catch {
+        // ignore
       }
     });
 
@@ -290,41 +410,61 @@ export default function ListenerView({ onOpenAdmin }) {
       active = false;
       es.close();
     };
-  }, [fetchSchedule, fetchRequestsAndCatalog, syncAudioToState]);
+  }, [fetchSchedule, fetchRequestsAndCatalog, fetchHistory, syncAudioToState]);
 
-  // Preload the next track in the background when tuned in for seamless Wi-Fi transitions
+  // Preload the next track into the standby deck for zero-gap crossfade transitions
   useEffect(() => {
-    const pre = preloadAudioRef.current;
-    if (!pre) return;
+    const standbyIdx = 1 - activeDeckIdxRef.current;
+    const standbyDeck = standbyIdx === 0 ? deckARef.current : deckBRef.current;
+    if (!standbyDeck) return;
+
     const nextTrack = tunedIn && broadcast?.onAir ? broadcast?.upNext?.[0] : null;
     if (!nextTrack?.id) {
-      if (preloadedTrackIdRef.current !== null) {
-        preloadedTrackIdRef.current = null;
-        pre.removeAttribute('src');
+      if (standbyLoadedTrackIdRef.current !== null && standbyDeck.paused) {
+        standbyLoadedTrackIdRef.current = null;
+        standbyDeck.removeAttribute('src');
+        standbyDeck.load();
       }
       return;
     }
-    if (preloadedTrackIdRef.current !== nextTrack.id) {
-      preloadedTrackIdRef.current = nextTrack.id;
-      pre.src = `/api/tracks/${nextTrack.id}/stream`;
-      pre.load();
+    if (standbyLoadedTrackIdRef.current !== nextTrack.id && standbyDeck.paused) {
+      standbyLoadedTrackIdRef.current = nextTrack.id;
+      standbyDeck.src = `/api/tracks/${nextTrack.id}/stream`;
+      standbyDeck.load();
     }
   }, [tunedIn, broadcast]);
 
+  // Apply master volume & broadcast limiter setting via Web Audio engine
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setMasterVolume(isMuted ? 0 : volume);
+      if (deckARef.current) deckARef.current.volume = 1;
+      if (deckBRef.current) deckBRef.current.volume = 1;
+    } else {
+      if (deckARef.current) deckARef.current.volume = activeDeckIdxRef.current === 0 && !isMuted ? volume : 0;
+      if (deckBRef.current) deckBRef.current.volume = activeDeckIdxRef.current === 1 && !isMuted ? volume : 0;
     }
   }, [volume, isMuted]);
 
+  const limiterEnabled = broadcast?.station?.audio_limiter_enabled !== '0';
+  useEffect(() => {
+    if (engineRef.current) {
+      engineRef.current.setLimiterEnabled(limiterEnabled);
+    }
+  }, [limiterEnabled]);
+
   const handleToggleTuneIn = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    const decks = [deckARef.current, deckBRef.current];
+    const activeDeck = decks[activeDeckIdxRef.current];
+    if (!activeDeck) return;
 
     if (tunedIn) {
       setTunedIn(false);
       tunedInRef.current = false;
-      audio.pause();
+      for (const d of decks) {
+        if (d) d.pause();
+      }
       setIsPlaying(false);
       return;
     }
@@ -333,7 +473,11 @@ export default function ListenerView({ onOpenAdmin }) {
     tunedInRef.current = true;
     setAudioError('');
     // Initialize/resume Web Audio context synchronously inside user click gesture
-    ensureAudioVisualizerContext(audio);
+    const engine = ensureEngine();
+    if (engine) {
+      engine.setMasterVolume(isMuted ? 0 : volume);
+      engine.setLimiterEnabled(limiterEnabled);
+    }
 
     if (broadcast?.onAir) {
       // Fetch freshest state right at click time for tight sync
@@ -357,23 +501,86 @@ export default function ListenerView({ onOpenAdmin }) {
     }
   };
 
-  const handleLoadedMetadata = () => {
-    const audio = audioRef.current;
+  // Sync Media Session lock-screen & Bluetooth metadata/controls
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const st = broadcast?.station;
+
+    if (!broadcast?.onAir || !broadcast?.track) {
+      ms.metadata = null;
+      ms.playbackState = 'none';
+      return;
+    }
+
+    const artworkUrl = st?.artworkUrl
+      ? new URL(st.artworkUrl, window.location.origin).href
+      : new URL('/icon.svg', window.location.origin).href;
+
+    try {
+      ms.metadata = new MediaMetadata({
+        title: broadcast.track.title || 'Live Broadcast',
+        artist: broadcast.track.artist || st?.station_name || 'Radio For All',
+        album: broadcast.playlist?.name || st?.station_name || 'Live Radio',
+        artwork: [{ src: artworkUrl, sizes: '512x512' }],
+      });
+      ms.playbackState = isPlaying ? 'playing' : tunedIn ? 'paused' : 'none';
+    } catch {
+      // ignore unsupported MediaMetadata errors
+    }
+
+    const handlePlayAction = () => {
+      if (!tunedInRef.current) {
+        handleToggleTuneIn();
+      } else {
+        const activeDeck = activeDeckIdxRef.current === 0 ? deckARef.current : deckBRef.current;
+        ensureEngine();
+        activeDeck?.play().then(() => setIsPlaying(true)).catch(() => {});
+      }
+    };
+    const handlePauseAction = () => {
+      if (tunedInRef.current) {
+        setTunedIn(false);
+        tunedInRef.current = false;
+        deckARef.current?.pause();
+        deckBRef.current?.pause();
+        setIsPlaying(false);
+      }
+    };
+
+    try {
+      ms.setActionHandler('play', handlePlayAction);
+      ms.setActionHandler('pause', handlePauseAction);
+    } catch {
+      // ignore unsupported actions
+    }
+    return () => {
+      try {
+        ms.setActionHandler('play', null);
+        ms.setActionHandler('pause', null);
+      } catch {
+        // ignore
+      }
+    };
+  });
+
+  const handleLoadedMetadata = (deckIdx, e) => {
+    const audio = e.currentTarget;
     if (!audio) return;
-    if (pendingSeekSecRef.current !== null && broadcast?.onAir) {
-      const freshExpected = computeExpectedOffsetSec(broadcast);
-      const target = Number.isFinite(freshExpected) ? freshExpected : pendingSeekSecRef.current;
+    if (pendingSeekRef.current.deckIdx === deckIdx && pendingSeekRef.current.sec !== null && broadcastRef.current?.onAir) {
+      const freshExpected = computeExpectedOffsetSec(broadcastRef.current);
+      const target = Number.isFinite(freshExpected) ? freshExpected : pendingSeekRef.current.sec;
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         audio.currentTime = Math.min(Math.max(0, audio.duration - 0.25), target);
       } else {
         audio.currentTime = target;
       }
-      pendingSeekSecRef.current = null;
+      pendingSeekRef.current = { deckIdx: null, sec: null };
     }
   };
 
-  const handleAudioEnded = () => {
-    if (!tunedInRef.current) return;
+  const handleAudioEnded = (deckIdx) => {
+    if (deckIdx !== activeDeckIdxRef.current || !tunedInRef.current) return;
     fetch('/api/radio/state')
       .then((r) => r.json())
       .then((fresh) => {
@@ -384,6 +591,47 @@ export default function ListenerView({ onOpenAdmin }) {
         syncAudioToState(fresh, true);
       })
       .catch(() => {});
+  };
+
+  const handleToggleLike = async (trackId) => {
+    if (!trackId || likingId === trackId) return;
+    const alreadyLiked = Boolean(likedTrackIds[trackId]);
+    const action = alreadyLiked ? 'unlike' : 'like';
+    setLikingId(trackId);
+    try {
+      const res = await fetch(`/api/tracks/${trackId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const nextMap = { ...likedTrackIds };
+        if (alreadyLiked) {
+          delete nextMap[trackId];
+        } else {
+          nextMap[trackId] = true;
+        }
+        setLikedTrackIds(nextMap);
+        try {
+          localStorage.setItem('rfa_liked_tracks', JSON.stringify(nextMap));
+        } catch {
+          // ignore
+        }
+        setBroadcast((prev) => {
+          if (!prev) return prev;
+          const next = { ...prev };
+          if (next.track?.id === trackId) {
+            next.track = { ...next.track, likesCount: data.likesCount };
+          }
+          return next;
+        });
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLikingId(null);
+    }
   };
 
   const handleSubmitRequest = async (e) => {
@@ -451,18 +699,43 @@ export default function ListenerView({ onOpenAdmin }) {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
       <audio
-        ref={audioRef}
+        ref={deckARef}
         preload="auto"
-        onLoadedMetadata={handleLoadedMetadata}
-        onEnded={handleAudioEnded}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onLoadedMetadata={(e) => handleLoadedMetadata(0, e)}
+        onEnded={() => handleAudioEnded(0)}
+        onPlay={() => {
+          if (activeDeckIdxRef.current === 0) setIsPlaying(true);
+        }}
+        onPause={() => {
+          if (activeDeckIdxRef.current === 0) setIsPlaying(false);
+        }}
         onError={() => {
-          setIsPlaying(false);
-          setAudioError('Audio stream interrupted — retrying on next broadcast tick.');
+          if (activeDeckIdxRef.current === 0) {
+            setIsPlaying(false);
+            setAudioError('Audio stream interrupted — retrying on next broadcast tick.');
+          }
         }}
       />
-      <audio ref={preloadAudioRef} preload="auto" muted className="hidden" aria-hidden="true" />
+      <audio
+        ref={deckBRef}
+        preload="auto"
+        className="hidden"
+        aria-hidden="true"
+        onLoadedMetadata={(e) => handleLoadedMetadata(1, e)}
+        onEnded={() => handleAudioEnded(1)}
+        onPlay={() => {
+          if (activeDeckIdxRef.current === 1) setIsPlaying(true);
+        }}
+        onPause={() => {
+          if (activeDeckIdxRef.current === 1) setIsPlaying(false);
+        }}
+        onError={() => {
+          if (activeDeckIdxRef.current === 1) {
+            setIsPlaying(false);
+            setAudioError('Audio stream interrupted — retrying on next broadcast tick.');
+          }
+        }}
+      />
 
       {/* Ambient radial studio glow */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -580,6 +853,13 @@ export default function ListenerView({ onOpenAdmin }) {
                 </span>
               )}
 
+              {onAir && broadcast.playlist?.shuffle && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-medium">
+                  <Shuffle className="w-3.5 h-3.5" />
+                  Shuffle
+                </span>
+              )}
+
               {onAir && broadcast.track?.isJingle && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 text-xs font-medium">
                   <Megaphone className="w-3.5 h-3.5" />
@@ -647,15 +927,37 @@ export default function ListenerView({ onOpenAdmin }) {
                       <Waves className="w-3.5 h-3.5" />
                       <span>Now Broadcasting • {broadcast.playlist.name}</span>
                     </div>
-                    <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
-                      {broadcast.track.title}
-                    </h2>
-                    <p className="text-base sm:text-lg text-zinc-300">
-                      {broadcast.track.artist}
-                      {broadcast.track.album ? (
-                        <span className="text-zinc-500"> — {broadcast.track.album}</span>
-                      ) : null}
-                    </p>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
+                          {broadcast.track.title}
+                        </h2>
+                        <p className="text-base sm:text-lg text-zinc-300">
+                          {broadcast.track.artist}
+                          {broadcast.track.album ? (
+                            <span className="text-zinc-500"> — {broadcast.track.album}</span>
+                          ) : null}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleLike(broadcast.track.id)}
+                        disabled={likingId === broadcast.track.id}
+                        className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                          likedTrackIds[broadcast.track.id]
+                            ? 'bg-rose-500/15 border-rose-500/50 text-rose-300'
+                            : 'bg-zinc-900/90 border-zinc-700/80 text-zinc-300 hover:border-rose-500/40 hover:text-rose-300'
+                        }`}
+                        title={likedTrackIds[broadcast.track.id] ? 'Unlike track' : 'Like this track'}
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${
+                            likedTrackIds[broadcast.track.id] ? 'fill-rose-500 text-rose-500' : ''
+                          }`}
+                        />
+                        <span>{broadcast.track.likesCount || 0}</span>
+                      </button>
+                    </div>
                     {broadcast.isRequest && broadcast.request && (
                       <div className={`mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${theme.pill}`}>
                         <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
@@ -745,7 +1047,7 @@ export default function ListenerView({ onOpenAdmin }) {
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
                   <button
                     onClick={() => {
-                      ensureAudioVisualizerContext(audioRef.current);
+                      ensureEngine();
                       setIsMuted((m) => !m);
                     }}
                     className="text-zinc-300 hover:text-white transition cursor-pointer"
@@ -896,6 +1198,58 @@ export default function ListenerView({ onOpenAdmin }) {
             )}
           </section>
         </div>
+
+        {/* Recently Played History */}
+        <section className="rounded-2xl bg-zinc-900/70 border border-zinc-800/80 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-white flex items-center gap-2">
+              <History className={`w-4 h-4 ${theme.textAccent}`} />
+              Recently Played
+            </h3>
+            <span className="text-xs text-zinc-500">Last {historyList.length} tracks</span>
+          </div>
+
+          {historyList.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {historyList.slice(0, 9).map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-zinc-100 truncate">{item.title}</div>
+                    <div className="text-xs text-zinc-400 truncate">
+                      {item.artist} • <span className="text-zinc-500">{item.playlist_name}</span>
+                    </div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5 flex items-center gap-2">
+                      <span>
+                        {new Date(item.started_at_ms).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                      {item.is_request ? (
+                        <span className="text-amber-300">Req • {item.listener_name}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-1 text-xs text-zinc-400">
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        item.likes_count > 0 ? 'text-rose-400 fill-rose-400/30' : 'text-zinc-600'
+                      }`}
+                    />
+                    <span>{item.likes_count || 0}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-4 text-sm text-zinc-500">
+              No broadcast playback history recorded yet.
+            </div>
+          )}
+        </section>
 
         {/* Listener Song Requests & Dedications */}
         {showSongRequests && (

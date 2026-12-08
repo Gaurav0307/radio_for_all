@@ -172,6 +172,36 @@ export function createPublicRouter({ db, broadcaster, uploadsDir, brandingDir })
     res.status(201).json({ request: created });
   });
 
+  router.get('/radio/history', (_req, res) => {
+    const history = db
+      .prepare(`
+        SELECT ph.*, COALESCE(t.likes_count, 0) AS likes_count
+        FROM play_history ph
+        LEFT JOIN tracks t ON t.id = ph.track_id
+        WHERE ph.is_jingle = 0
+        ORDER BY ph.started_at_ms DESC, ph.id DESC
+        LIMIT 15
+      `)
+      .all();
+    res.json({ history });
+  });
+
+  router.post('/tracks/:id/like', (req, res) => {
+    const trackId = Number(req.params.id);
+    if (!Number.isInteger(trackId) || trackId <= 0) {
+      return res.status(400).json({ error: 'Invalid track id' });
+    }
+    const existing = db.prepare('SELECT id, likes_count FROM tracks WHERE id = ?').get(trackId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Track not found' });
+    }
+    const unlike = req.body?.action === 'unlike';
+    const nextLikes = Math.max(0, (Number(existing.likes_count) || 0) + (unlike ? -1 : 1));
+    db.prepare('UPDATE tracks SET likes_count = ? WHERE id = ?').run(nextLikes, trackId);
+    broadcaster.notifyTrackLiked(trackId, nextLikes);
+    res.json({ trackId, likesCount: nextLikes });
+  });
+
   router.get('/tracks/:id/stream', (req, res) => {
     const trackId = Number(req.params.id);
     if (!Number.isInteger(trackId) || trackId <= 0) {
