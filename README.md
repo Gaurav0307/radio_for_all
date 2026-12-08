@@ -19,7 +19,22 @@ A live scheduled internet radio broadcast web application where listeners tune i
   - **Custom Station Branding**: Upload custom station logo/cover artwork, pick an accent color theme, and display a live listener announcement banner.
   - Built-in **Schedule Preview & Time Simulator** to check what will air at any future date and time.
 
-## Running Locally
+## Single-Binary Go Build & Run (Recommended)
+
+All Go source files live cleanly inside `golang/`. You can compile both the backend and the embedded frontend into a **single standalone executable** (`golang/radio-for-all`) that reads your existing `data/` and `uploads/` directories directly:
+
+1. Build the frontend bundle and compile the single Go binary (pure Go, zero CGO):
+   ```bash
+   npm run build:go
+   ```
+   *(Or separately: `npm run build` followed by `cd golang && CGO_ENABLED=0 go build -o radio-for-all .`)*
+2. Run the single binary from the project root (or from inside `golang/`):
+   ```bash
+   ./golang/radio-for-all
+   ```
+   Optional flags / env vars: `-port 3001` (`PORT`), `-data data` (`DATA_DIR`), `-uploads uploads` (`UPLOADS_DIR`).
+
+## Running with Node.js (Alternative)
 
 1. Install dependencies:
    ```bash
@@ -60,4 +75,5 @@ docker run -d \
 
 ```bash
 npm test
+npm run test:go
 ```

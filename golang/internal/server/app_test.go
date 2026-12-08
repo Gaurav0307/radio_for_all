@@ -1,0 +1,292 @@
+package server_test
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/json"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"radio_for_all/internal/auth"
+	"radio_for_all/internal/scheduler"
+	"radio_for_all/internal/server"
+)
+
+func createSilentWavBytes(durationSec, sampleRate int) []byte {
+	numSamples := durationSec * sampleRate
+	dataSize := numSamples * 2
+	buf := make([]byte, 44+dataSize)
+	copy(buf[0:4], "RIFF")
+	binary.LittleEndian.PutUint32(buf[4:8], uint32(36+dataSize))
+	copy(buf[8:12], "WAVE")
+	copy(buf[12:16], "fmt ")
+	binary.LittleEndian.PutUint32(buf[16:20], 16)
+	binary.LittleEndian.PutUint16(buf[20:22], 1)
+	binary.LittleEndian.PutUint16(buf[22:24], 1)
+	binary.LittleEndian.PutUint32(buf[24:28], uint32(sampleRate))
+	binary.LittleEndian.PutUint32(buf[28:32], uint32(sampleRate*2))
+	binary.LittleEndian.PutUint16(buf[32:34], 2)
+	binary.LittleEndian.PutUint16(buf[34:36], 16)
+	copy(buf[36:40], "data")
+	binary.LittleEndian.PutUint32(buf[40:44], uint32(dataSize))
+	return buf
+}
+
+func TestAuthNodeCompatibility(t *testing.T) {
+	hash, err := auth.HashPassword("admin123")
+	if err != nil {
+		t.Fatalf("HashPassword error: %v", err)
+	}
+	if !auth.VerifyPassword("admin123", hash) {
+		t.Fatal("VerifyPassword failed for valid password")
+	}
+	if auth.VerifyPassword("wrong", hash) {
+		t.Fatal("VerifyPassword succeeded for wrong password")
+	}
+
+	tok, err := auth.CreateSessionToken(1, "admin", "my-secret")
+	if err != nil {
+		t.Fatalf("CreateSessionToken error: %v", err)
+	}
+	sess := auth.VerifySessionToken(tok, "my-secret")
+	if sess == nil || sess.AdminID != 1 || sess.Username != "admin" {
+		t.Fatalf("VerifySessionToken returned unexpected payload: %+v", sess)
+	}
+	if auth.VerifySessionToken(tok, "bad-secret") != nil {
+		t.Fatal("VerifySessionToken accepted wrong secret")
+	}
+}
+
+func TestEndToEndGoSingleBinaryServer(t *testing.T) {
+	tmpRoot := t.TempDir()
+	dataDir := filepath.Join(tmpRoot, "data")
+	uploadsDir := filepath.Join(tmpRoot, "uploads", "audio")
+	brandingDir := filepath.Join(tmpRoot, "uploads", "branding")
+
+	fakeDist := fstest.MapFS{
+		"index.html": &fstest.MapFile{Data: []byte("<html><body>Radio For All SPA</body></html>")},
+	}
+
+	app, err := server.NewApp(server.AppConfig{
+		DataDir:     dataDir,
+		UploadsDir:  uploadsDir,
+		BrandingDir: brandingDir,
+		DistFS:      fakeDist,
+	})
+	if err != nil {
+		t.Fatalf("NewApp failed: %v", err)
+	}
+	app.Broadcaster.Start()
+	defer func() {
+		app.Broadcaster.Stop()
+		_ = app.DB.Close()
+	}()
+
+	ts := httptest.NewServer(app.Handler)
+	defer ts.Close()
+
+	// 1. Embedded SPA works on / and /admin
+	for _, route := range []string{"/", "/admin"} {
+		resp, err := http.Get(ts.URL + route)
+		if err != nil {
+			t.Fatalf("GET %s error: %v", route, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || !bytes.Contains(body, []byte("Radio For All SPA")) {
+			t.Fatalf("unexpected SPA response for %s: %d %s", route, resp.StatusCode, string(body))
+		}
+	}
+
+	// 2. Unauthenticated admin request returns 401
+	unauthResp, err := http.Get(ts.URL + "/api/admin/playlists")
+	if err != nil {
+		t.Fatal(err)
+	}
+	unauthResp.Body.Close()
+	if unauthResp.StatusCode != 401 {
+		t.Fatalf("expected 401, got %d", unauthResp.StatusCode)
+	}
+
+	// 3. Login as default admin
+	loginBody, _ := json.Marshal(map[string]string{"username": "admin", "password": "admin123"})
+	loginResp, err := http.Post(ts.URL+"/api/admin/login", "application/json", bytes.NewReader(loginBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	loginResp.Body.Close()
+	if loginResp.StatusCode != 200 {
+		t.Fatalf("login failed with %d", loginResp.StatusCode)
+	}
+	cookies := loginResp.Cookies()
+	if len(cookies) == 0 {
+		t.Fatal("expected session cookie")
+	}
+	sessionCookie := cookies[0]
+
+	doAuthReq := func(method, url string, body io.Reader, contentType string) *http.Response {
+		req, err := http.NewRequest(method, url, body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if contentType != "" {
+			req.Header.Set("Content-Type", contentType)
+		}
+		req.AddCookie(sessionCookie)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+
+	// 4. Upload a 2-second WAV file
+	wav2s := createSilentWavBytes(2, 8000)
+	var mpBuf bytes.Buffer
+	mw := multipart.NewWriter(&mpBuf)
+	fw, _ := mw.CreateFormFile("files", "studio_jingle.wav")
+	_, _ = fw.Write(wav2s)
+	mw.Close()
+
+	upResp := doAuthReq("POST", ts.URL+"/api/admin/tracks/upload", &mpBuf, mw.FormDataContentType())
+	var upData struct {
+		Tracks []scheduler.Track `json:"tracks"`
+	}
+	_ = json.NewDecoder(upResp.Body).Decode(&upData)
+	upResp.Body.Close()
+	if upResp.StatusCode != 201 || len(upData.Tracks) != 1 {
+		t.Fatalf("upload failed: status=%d tracks=%d", upResp.StatusCode, len(upData.Tracks))
+	}
+	track := upData.Tracks[0]
+	if track.DurationMs != 2000 {
+		t.Fatalf("expected 2000ms duration, got %d", track.DurationMs)
+	}
+
+	// 5. Duplicate upload is blocked with 409 and cleaned up on disk
+	entriesBefore, _ := os.ReadDir(uploadsDir)
+	var dupBuf bytes.Buffer
+	mwDup := multipart.NewWriter(&dupBuf)
+	fwDup, _ := mwDup.CreateFormFile("files", "studio_jingle_copy.wav")
+	_, _ = fwDup.Write(wav2s)
+	mwDup.Close()
+	dupResp := doAuthReq("POST", ts.URL+"/api/admin/tracks/upload", &dupBuf, mwDup.FormDataContentType())
+	dupResp.Body.Close()
+	if dupResp.StatusCode != 409 {
+		t.Fatalf("expected 409 for duplicate upload, got %d", dupResp.StatusCode)
+	}
+	entriesAfter, _ := os.ReadDir(uploadsDir)
+	if len(entriesAfter) != len(entriesBefore) {
+		t.Fatalf("duplicate temp file was not cleaned up")
+	}
+
+	// 6. Create daily looping playlist & check public radio state + Range stream
+	plPayload, _ := json.Marshal(map[string]any{
+		"name":       "All Day Go Radio",
+		"playMode":   "loop",
+		"isActive":   true,
+		"isFallback": false,
+		"trackIds":   []int64{track.ID},
+		"schedules": []map[string]any{
+			{"scheduleType": "daily", "startTime": "00:00", "endTime": "23:59"},
+		},
+	})
+	plResp := doAuthReq("POST", ts.URL+"/api/admin/playlists", bytes.NewReader(plPayload), "application/json")
+	plResp.Body.Close()
+	if plResp.StatusCode != 201 {
+		t.Fatalf("create playlist failed: %d", plResp.StatusCode)
+	}
+
+	stateResp, _ := http.Get(ts.URL + "/api/radio/state")
+	var st struct {
+		OnAir    bool                     `json:"onAir"`
+		Playlist scheduler.PlaylistSummary `json:"playlist"`
+		Track    scheduler.TrackInfo      `json:"track"`
+	}
+	_ = json.NewDecoder(stateResp.Body).Decode(&st)
+	stateResp.Body.Close()
+	if !st.OnAir || st.Playlist.Name != "All Day Go Radio" || st.Track.ID != track.ID {
+		t.Fatalf("unexpected radio state: %+v", st)
+	}
+
+	// HTTP Range streaming (206 Partial Content)
+	rangeReq, _ := http.NewRequest("GET", ts.URL+st.Track.StreamUrl, nil)
+	rangeReq.Header.Set("Range", "bytes=0-63")
+	rangeResp, err := http.DefaultClient.Do(rangeReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunk, _ := io.ReadAll(rangeResp.Body)
+	rangeResp.Body.Close()
+	if rangeResp.StatusCode != 206 || len(chunk) != 64 || string(chunk[:4]) != "RIFF" {
+		t.Fatalf("unexpected range response: status=%d len=%d", rangeResp.StatusCode, len(chunk))
+	}
+
+	// 7. Donation QR PNG generation + Song Request immediate approval
+	donPayload, _ := json.Marshal(map[string]any{
+		"donation_enabled": "1",
+		"donation_link":    "https://example.com/donate",
+	})
+	donResp := doAuthReq("PUT", ts.URL+"/api/admin/station", bytes.NewReader(donPayload), "application/json")
+	donResp.Body.Close()
+	if donResp.StatusCode != 200 {
+		t.Fatalf("update station failed: %d", donResp.StatusCode)
+	}
+
+	qrResp, _ := http.Get(ts.URL + "/api/station/donation-qr")
+	qrBytes, _ := io.ReadAll(qrResp.Body)
+	qrResp.Body.Close()
+	if qrResp.StatusCode != 200 || qrResp.Header.Get("Content-Type") != "image/png" || len(qrBytes) < 100 {
+		t.Fatalf("unexpected donation QR response: status=%d ct=%s", qrResp.StatusCode, qrResp.Header.Get("Content-Type"))
+	}
+
+	reqBody, _ := json.Marshal(map[string]any{
+		"listenerName":   "Maya",
+		"trackId":        track.ID,
+		"dedicationNote": "Go single binary test!",
+	})
+	reqCreateResp, _ := http.Post(ts.URL+"/api/radio/requests", "application/json", bytes.NewReader(reqBody))
+	var createdReq struct {
+		Request struct {
+			ID int64 `json:"id"`
+		} `json:"request"`
+	}
+	_ = json.NewDecoder(reqCreateResp.Body).Decode(&createdReq)
+	reqCreateResp.Body.Close()
+
+	appReqBody, _ := json.Marshal(map[string]any{"mode": "immediate"})
+	appResp := doAuthReq(
+		"POST",
+		ts.URL+"/api/admin/requests/"+jsonNumber(createdReq.Request.ID)+"/approve",
+		bytes.NewReader(appReqBody),
+		"application/json",
+	)
+	appResp.Body.Close()
+	if appResp.StatusCode != 200 {
+		t.Fatalf("approve request failed: %d", appResp.StatusCode)
+	}
+
+	time.Sleep(20 * time.Millisecond)
+	stateAfterReq, _ := http.Get(ts.URL + "/api/radio/state")
+	var stReq struct {
+		OnAir     bool                   `json:"onAir"`
+		IsRequest bool                   `json:"isRequest"`
+		Request   *scheduler.RequestInfo `json:"request"`
+	}
+	_ = json.NewDecoder(stateAfterReq.Body).Decode(&stReq)
+	stateAfterReq.Body.Close()
+	if !stReq.OnAir || !stReq.IsRequest || stReq.Request == nil || stReq.Request.ListenerName != "Maya" {
+		t.Fatalf("expected live listener request airing, got %+v", stReq)
+	}
+}
+
+func jsonNumber(id int64) string {
+	b, _ := json.Marshal(id)
+	return string(b)
+}
