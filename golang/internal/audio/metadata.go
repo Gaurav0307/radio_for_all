@@ -64,6 +64,8 @@ func ExtractMetadata(filePath, originalName string, clientDurationSec float64) M
 		meta.DurationMs = parseMp3DurationMs(filePath)
 	case ".flac":
 		meta.DurationMs = parseFlacDurationMs(filePath)
+	case ".m4a", ".mp4", ".aac":
+		meta.DurationMs = parseM4aDurationMs(filePath)
 	}
 
 	if meta.DurationMs <= 0 && clientDurationSec > 0 {
@@ -181,4 +183,85 @@ func parseFlacDurationMs(filePath string) int64 {
 		return 0
 	}
 	return int64((totalSamples * 1000) / sampleRate)
+}
+
+func parseM4aDurationMs(filePath string) int64 {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+
+	info, err := f.Stat()
+	if err != nil {
+		return 0
+	}
+	return scanMp4BoxesForMvhd(f, 0, info.Size())
+}
+
+func scanMp4BoxesForMvhd(r io.ReadSeeker, start, end int64) int64 {
+	pos := start
+	var hdr [8]byte
+	for pos+8 <= end {
+		if _, err := r.Seek(pos, io.SeekStart); err != nil {
+			return 0
+		}
+		if _, err := io.ReadFull(r, hdr[:]); err != nil {
+			return 0
+		}
+		size32 := binary.BigEndian.Uint32(hdr[0:4])
+		boxType := string(hdr[4:8])
+		boxSize := int64(size32)
+		hdrSize := int64(8)
+
+		if boxSize == 1 {
+			var extSize [8]byte
+			if _, err := io.ReadFull(r, extSize[:]); err != nil {
+				return 0
+			}
+			boxSize = int64(binary.BigEndian.Uint64(extSize[:]))
+			hdrSize = 16
+		} else if boxSize == 0 {
+			boxSize = end - pos
+		}
+
+		if boxSize < hdrSize || pos+boxSize > end {
+			return 0
+		}
+
+		if boxType == "moov" {
+			if dur := scanMp4BoxesForMvhd(r, pos+hdrSize, pos+boxSize); dur > 0 {
+				return dur
+			}
+		} else if boxType == "mvhd" {
+			var version [1]byte
+			if _, err := io.ReadFull(r, version[:]); err != nil {
+				return 0
+			}
+			if version[0] == 0 {
+				var body [19]byte
+				if _, err := io.ReadFull(r, body[:]); err != nil {
+					return 0
+				}
+				timescale := binary.BigEndian.Uint32(body[11:15])
+				duration := binary.BigEndian.Uint32(body[15:19])
+				if timescale > 0 && duration > 0 {
+					return (int64(duration) * 1000) / int64(timescale)
+				}
+			} else if version[0] == 1 {
+				var body [31]byte
+				if _, err := io.ReadFull(r, body[:]); err != nil {
+					return 0
+				}
+				timescale := binary.BigEndian.Uint32(body[19:23])
+				duration := binary.BigEndian.Uint64(body[23:31])
+				if timescale > 0 && duration > 0 {
+					return int64((duration * 1000) / uint64(timescale))
+				}
+			}
+			return 0
+		}
+		pos += boxSize
+	}
+	return 0
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Radio,
   Volume2,
@@ -21,7 +21,7 @@ import {
   ExternalLink,
   Heart,
 } from 'lucide-react';
-import AudioVisualizer from './AudioVisualizer.jsx';
+import AudioVisualizer, { ensureAudioVisualizerContext } from './AudioVisualizer.jsx';
 import { getAccentTheme } from '../utils/theme.js';
 import {
   describeSchedule,
@@ -29,6 +29,61 @@ import {
   formatDurationMs,
   formatShortDateTime,
 } from '../utils/format.js';
+
+const StationClock = memo(function StationClock({ clockOffsetRef }) {
+  const [nowMs, setNowMs] = useState(() => Date.now() + clockOffsetRef.current);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowMs(Date.now() + clockOffsetRef.current);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [clockOffsetRef]);
+
+  return (
+    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-300 font-mono-tech">
+      <Clock className="w-3.5 h-3.5 text-amber-400" />
+      <span>{formatClockTime(nowMs)}</span>
+    </div>
+  );
+});
+
+const LiveProgressBar = memo(function LiveProgressBar({
+  trackStartedAtMs,
+  durationMs,
+  clockOffsetRef,
+  progressClass,
+}) {
+  const [posMs, setPosMs] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      const serverNow = Date.now() + clockOffsetRef.current;
+      setPosMs(Math.min(durationMs, Math.max(0, serverNow - trackStartedAtMs)));
+    };
+    update();
+    const id = setInterval(update, 500);
+    return () => clearInterval(id);
+  }, [trackStartedAtMs, durationMs, clockOffsetRef]);
+
+  const pct = durationMs > 0 ? Math.min(100, (posMs / durationMs) * 100) : 0;
+
+  return (
+    <div className="space-y-2">
+      <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+        <div
+          className={`h-full bg-gradient-to-r ${progressClass} transition-all duration-300`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
+        <span>{formatDurationMs(posMs)}</span>
+        <span className="text-zinc-500">Live radio stream • synced to station clock</span>
+        <span>{formatDurationMs(durationMs)}</span>
+      </div>
+    </div>
+  );
+});
 
 export default function ListenerView({ onOpenAdmin }) {
   const [broadcast, setBroadcast] = useState(null);
@@ -51,14 +106,15 @@ export default function ListenerView({ onOpenAdmin }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.85);
-  const [livePositionMs, setLivePositionMs] = useState(0);
-  const [clockNowMs, setClockNowMs] = useState(Date.now());
   const [syncNotice, setSyncNotice] = useState('');
   const [audioError, setAudioError] = useState('');
 
   const audioRef = useRef(null);
+  const preloadAudioRef = useRef(null);
+  const preloadedTrackIdRef = useRef(null);
   const clockOffsetRef = useRef(0);
   const loadedSignatureRef = useRef('');
+  const lastStateSignatureRef = useRef('');
   const pendingSeekSecRef = useRef(null);
   const tunedInRef = useRef(false);
 
@@ -127,8 +183,10 @@ export default function ListenerView({ onOpenAdmin }) {
 
       if (loadedSignatureRef.current !== sig) {
         loadedSignatureRef.current = sig;
-        pendingSeekSecRef.current = expectedSec;
+        // Skip seeking on fresh track starts (< 1.2s in) to avoid an extra range round-trip
+        pendingSeekSecRef.current = expectedSec > 1.2 ? expectedSec : null;
         setAudioError('');
+        audio.playbackRate = 1.0;
         audio.src = state.track.streamUrl;
         audio.load();
         audio
@@ -143,11 +201,21 @@ export default function ListenerView({ onOpenAdmin }) {
             }
           });
       } else {
-        const drift = Math.abs(audio.currentTime - expectedSec);
-        if (drift > 2.5 && audio.readyState >= 1) {
-          audio.currentTime = expectedSec;
-          setSyncNotice('Resynced to live broadcast');
-          setTimeout(() => setSyncNotice(''), 2500);
+        // Never interrupt active buffering/seeking
+        if (!audio.seeking && audio.readyState >= 3) {
+          const drift = expectedSec - audio.currentTime; // positive = behind live clock
+          const absDrift = Math.abs(drift);
+          if (absDrift > 10) {
+            audio.playbackRate = 1.0;
+            audio.currentTime = expectedSec;
+            setSyncNotice('Resynced to live broadcast');
+            setTimeout(() => setSyncNotice(''), 2500);
+          } else if (absDrift > 2.5) {
+            // Smooth rate catch-up prevents audio jumps and Wi-Fi re-buffering stutters
+            audio.playbackRate = drift > 0 ? 1.04 : 0.96;
+          } else if (absDrift < 0.8 && audio.playbackRate !== 1.0) {
+            audio.playbackRate = 1.0;
+          }
         }
         if (audio.paused && (tunedInRef.current || forcePlay)) {
           audio
@@ -186,7 +254,19 @@ export default function ListenerView({ onOpenAdmin }) {
         if (data.serverTimeMs) {
           clockOffsetRef.current = data.serverTimeMs - Date.now();
         }
-        setBroadcast(data);
+        const visualSig = JSON.stringify({
+          onAir: data.onAir,
+          pl: data.playlist?.id,
+          tr: data.track?.id,
+          st: data.playback?.trackStartedAtMs,
+          lc: data.listenerCount,
+          sn: data.station,
+          nb: data.nextBroadcast?.startMs,
+        });
+        if (lastStateSignatureRef.current !== visualSig || data.reason !== 'heartbeat') {
+          lastStateSignatureRef.current = visualSig;
+          setBroadcast(data);
+        }
         if (data.reason === 'admin_update' || data.reason === 'transition') {
           fetchSchedule();
           fetchRequestsAndCatalog();
@@ -212,23 +292,24 @@ export default function ListenerView({ onOpenAdmin }) {
     };
   }, [fetchSchedule, fetchRequestsAndCatalog, syncAudioToState]);
 
-  // Smooth progress & station clock ticker
+  // Preload the next track in the background when tuned in for seamless Wi-Fi transitions
   useEffect(() => {
-    const id = setInterval(() => {
-      const serverNow = Date.now() + clockOffsetRef.current;
-      setClockNowMs(serverNow);
-      if (broadcast?.onAir && broadcast.playback) {
-        const pos = Math.min(
-          broadcast.track.durationMs,
-          Math.max(0, serverNow - broadcast.playback.trackStartedAtMs)
-        );
-        setLivePositionMs(pos);
-      } else {
-        setLivePositionMs(0);
+    const pre = preloadAudioRef.current;
+    if (!pre) return;
+    const nextTrack = tunedIn && broadcast?.onAir ? broadcast?.upNext?.[0] : null;
+    if (!nextTrack?.id) {
+      if (preloadedTrackIdRef.current !== null) {
+        preloadedTrackIdRef.current = null;
+        pre.removeAttribute('src');
       }
-    }, 250);
-    return () => clearInterval(id);
-  }, [broadcast]);
+      return;
+    }
+    if (preloadedTrackIdRef.current !== nextTrack.id) {
+      preloadedTrackIdRef.current = nextTrack.id;
+      pre.src = `/api/tracks/${nextTrack.id}/stream`;
+      pre.load();
+    }
+  }, [tunedIn, broadcast]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -251,6 +332,8 @@ export default function ListenerView({ onOpenAdmin }) {
     setTunedIn(true);
     tunedInRef.current = true;
     setAudioError('');
+    // Initialize/resume Web Audio context synchronously inside user click gesture
+    ensureAudioVisualizerContext(audio);
 
     if (broadcast?.onAir) {
       // Fetch freshest state right at click time for tight sync
@@ -364,10 +447,6 @@ export default function ListenerView({ onOpenAdmin }) {
       : null;
 
   const onAir = Boolean(broadcast?.onAir);
-  const progressPct =
-    onAir && broadcast?.track?.durationMs > 0
-      ? Math.min(100, (livePositionMs / broadcast.track.durationMs) * 100)
-      : 0;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
@@ -383,6 +462,7 @@ export default function ListenerView({ onOpenAdmin }) {
           setAudioError('Audio stream interrupted — retrying on next broadcast tick.');
         }}
       />
+      <audio ref={preloadAudioRef} preload="auto" muted className="hidden" aria-hidden="true" />
 
       {/* Ambient radial studio glow */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -431,10 +511,7 @@ export default function ListenerView({ onOpenAdmin }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-300 font-mono-tech">
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              <span>{formatClockTime(clockNowMs)}</span>
-            </div>
+            <StationClock clockOffsetRef={clockOffsetRef} />
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-300">
               <Users className="w-3.5 h-3.5 text-emerald-400" />
@@ -597,27 +674,19 @@ export default function ListenerView({ onOpenAdmin }) {
                     <AudioVisualizer
                       audioRef={audioRef}
                       isPlaying={isPlaying}
+                      isMuted={isMuted}
                       isOnAir={onAir}
                       vizColors={theme}
                     />
                   </div>
 
                   {/* Read-only Live Broadcast Progress */}
-                  <div className="space-y-2">
-                    <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
-                      <div
-                        className={`h-full bg-gradient-to-r ${theme.progress} transition-all duration-200`}
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-mono-tech text-zinc-400">
-                      <span>{formatDurationMs(livePositionMs)}</span>
-                      <span className="text-zinc-500">
-                        Live radio stream • synced to station clock
-                      </span>
-                      <span>{formatDurationMs(broadcast.track.durationMs)}</span>
-                    </div>
-                  </div>
+                  <LiveProgressBar
+                    trackStartedAtMs={broadcast.playback.trackStartedAtMs}
+                    durationMs={broadcast.track.durationMs}
+                    clockOffsetRef={clockOffsetRef}
+                    progressClass={theme.progress}
+                  />
                 </>
               ) : (
                 <div className="py-8 space-y-4">
@@ -675,7 +744,10 @@ export default function ListenerView({ onOpenAdmin }) {
 
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
                   <button
-                    onClick={() => setIsMuted((m) => !m)}
+                    onClick={() => {
+                      ensureAudioVisualizerContext(audioRef.current);
+                      setIsMuted((m) => !m);
+                    }}
                     className="text-zinc-300 hover:text-white transition cursor-pointer"
                     aria-label={isMuted ? 'Unmute' : 'Mute'}
                   >

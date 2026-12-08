@@ -25,9 +25,16 @@ export function createBroadcaster(db) {
   }
 
   function settleFinishedRequests(nowMs) {
-    db.prepare(
-      "UPDATE song_requests SET status = 'played', updated_at = ? WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ?"
-    ).run(nowMs, nowMs);
+    const expired = db
+      .prepare(
+        "SELECT 1 FROM song_requests WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ? LIMIT 1"
+      )
+      .get(nowMs);
+    if (expired) {
+      db.prepare(
+        "UPDATE song_requests SET status = 'played', updated_at = ? WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ?"
+      ).run(nowMs, nowMs);
+    }
   }
 
   function buildFullState(nowMs = Date.now()) {

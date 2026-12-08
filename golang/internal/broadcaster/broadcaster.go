@@ -63,10 +63,17 @@ func (b *Broadcaster) GetStationSettings() map[string]any {
 }
 
 func (b *Broadcaster) settleFinishedRequests(nowMs int64) {
-	_, _ = b.db.Exec(
-		"UPDATE song_requests SET status = 'played', updated_at = ? WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ?",
-		nowMs, nowMs,
-	)
+	var hasExpired int
+	err := b.db.QueryRow(
+		"SELECT 1 FROM song_requests WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ? LIMIT 1",
+		nowMs,
+	).Scan(&hasExpired)
+	if err == nil && hasExpired == 1 {
+		_, _ = b.db.Exec(
+			"UPDATE song_requests SET status = 'played', updated_at = ? WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ?",
+			nowMs, nowMs,
+		)
+	}
 }
 
 func (b *Broadcaster) BuildFullState(nowMs int64) FullState {
