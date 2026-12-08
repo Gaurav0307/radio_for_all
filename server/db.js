@@ -39,6 +39,7 @@ export function initDatabase(dbPath) {
       size_bytes INTEGER NOT NULL DEFAULT 0,
       file_hash TEXT,
       is_jingle INTEGER NOT NULL DEFAULT 0,
+      loudness_gain REAL NOT NULL DEFAULT 1.0,
       created_at INTEGER NOT NULL
     );
 
@@ -132,6 +133,7 @@ export function initDatabase(dbPath) {
   ensureColumn(db, 'tracks', 'file_hash', 'TEXT');
   ensureColumn(db, 'tracks', 'likes_count', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tracks', 'play_count', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tracks', 'loudness_gain', 'REAL NOT NULL DEFAULT 1.0');
   db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_file_hash ON tracks(file_hash);');
   ensureColumn(
     db,

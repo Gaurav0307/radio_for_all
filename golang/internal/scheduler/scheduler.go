@@ -24,6 +24,7 @@ type Track struct {
 	IsJingle      int     `json:"is_jingle"`
 	LikesCount    int64   `json:"likes_count"`
 	PlayCount     int64   `json:"play_count"`
+	LoudnessGain  float64 `json:"loudness_gain"`
 	CreatedAt     int64   `json:"created_at"`
 	PlaylistCount int     `json:"playlist_count,omitempty"`
 	IsDuplicate   bool    `json:"is_duplicate,omitempty"`
@@ -102,9 +103,10 @@ type TrackInfo struct {
 	DurationMs int64   `json:"durationMs"`
 	MimeType   string  `json:"mimeType"`
 	StreamUrl  string  `json:"streamUrl"`
-	IsJingle   bool    `json:"isJingle"`
-	JingleRole *string `json:"jingleRole"`
-	LikesCount int64   `json:"likesCount"`
+	IsJingle     bool    `json:"isJingle"`
+	JingleRole   *string `json:"jingleRole"`
+	LikesCount   int64   `json:"likesCount"`
+	LoudnessGain float64 `json:"loudnessGain"`
 }
 
 type PlaybackInfo struct {
@@ -258,11 +260,11 @@ func queryTrackByID(conn *sql.DB, id int64) (*Track, error) {
 	var t Track
 	var fh sql.NullString
 	err := conn.QueryRow(`
-		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, likes_count, play_count, created_at
+		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, likes_count, play_count, COALESCE(loudness_gain, 1.0), created_at
 		FROM tracks WHERE id = ?
 	`, id).Scan(
 		&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-		&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
+		&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.LoudnessGain, &t.CreatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -313,7 +315,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 		tRows, err := conn.Query(`
 			SELECT pt.id AS entry_id, pt.position,
 			       t.id, t.filename, t.original_name, t.title, t.artist, t.album,
-			       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, t.created_at
+			       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, COALESCE(t.loudness_gain, 1.0), t.created_at
 			FROM playlist_tracks pt
 			JOIN tracks t ON t.id = pt.track_id
 			WHERE pt.playlist_id = ?
@@ -328,7 +330,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 			if err := tRows.Scan(
 				&t.EntryID, &t.Position,
 				&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-				&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
+				&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.LoudnessGain, &t.CreatedAt,
 			); err != nil {
 				tRows.Close()
 				return nil, err
@@ -755,6 +757,7 @@ type queuedReqRow struct {
 	trackDurMs     int64
 	trackMimeType  string
 	trackLikes     int64
+	trackLoudness  float64
 }
 
 func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
@@ -770,7 +773,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 	var queuedReqs []queuedReqRow
 	qRows, err := conn.Query(`
 		SELECT sr.id, sr.listener_name, sr.track_id, sr.dedication_note, sr.play_at_ms, sr.ends_at_ms,
-		       t.title, t.artist, t.album, t.duration_ms, t.mime_type, t.likes_count
+		       t.title, t.artist, t.album, t.duration_ms, t.mime_type, t.likes_count, COALESCE(t.loudness_gain, 1.0)
 		FROM song_requests sr
 		JOIN tracks t ON t.id = sr.track_id
 		WHERE sr.status = 'queued' AND sr.play_at_ms IS NOT NULL AND sr.ends_at_ms IS NOT NULL
@@ -781,7 +784,7 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			var r queuedReqRow
 			if err := qRows.Scan(
 				&r.id, &r.listenerName, &r.trackID, &r.dedicationNote, &r.playAtMs, &r.endsAtMs,
-				&r.trackTitle, &r.trackArtist, &r.trackAlbum, &r.trackDurMs, &r.trackMimeType, &r.trackLikes,
+				&r.trackTitle, &r.trackArtist, &r.trackAlbum, &r.trackDurMs, &r.trackMimeType, &r.trackLikes, &r.trackLoudness,
 			); err == nil {
 				queuedReqs = append(queuedReqs, r)
 			}
@@ -870,9 +873,10 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 				Artist:     activeReq.trackArtist,
 				Album:      activeReq.trackAlbum,
 				DurationMs: activeReq.trackDurMs,
-				MimeType:   activeReq.trackMimeType,
-				StreamUrl:  fmt.Sprintf("/api/tracks/%d/stream", activeReq.trackID),
-				LikesCount: activeReq.trackLikes,
+				MimeType:     activeReq.trackMimeType,
+				StreamUrl:    fmt.Sprintf("/api/tracks/%d/stream", activeReq.trackID),
+				LikesCount:   activeReq.trackLikes,
+				LoudnessGain: activeReq.trackLoudness,
 			},
 			Playback: &PlaybackInfo{
 				TrackIndex:        0,
@@ -1101,9 +1105,10 @@ func ResolveBroadcastState(conn *sql.DB, nowMs int64) (BroadcastState, error) {
 			DurationMs: res.track.DurationMs,
 			MimeType:   res.track.MimeType,
 			StreamUrl:  fmt.Sprintf("/api/tracks/%d/stream", res.track.ID),
-			IsJingle:   res.isJingle,
-			JingleRole: trackJRole,
-			LikesCount: res.track.LikesCount,
+			IsJingle:     res.isJingle,
+			JingleRole:   trackJRole,
+			LikesCount:   res.track.LikesCount,
+			LoudnessGain: res.track.LoudnessGain,
 		},
 		Playback: &PlaybackInfo{
 			TrackIndex:        res.trackIndex,

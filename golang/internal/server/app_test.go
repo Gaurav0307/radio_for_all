@@ -148,10 +148,11 @@ func TestEndToEndGoSingleBinaryServer(t *testing.T) {
 		return resp
 	}
 
-	// 4. Upload a 2-second WAV file
+	// 4. Upload a 2-second WAV file with loudness gain metadata
 	wav2s := createSilentWavBytes(2, 8000)
 	var mpBuf bytes.Buffer
 	mw := multipart.NewWriter(&mpBuf)
+	_ = mw.WriteField("loudnessGains", `{"studio_jingle.wav":1.35}`)
 	fw, _ := mw.CreateFormFile("files", "studio_jingle.wav")
 	_, _ = fw.Write(wav2s)
 	mw.Close()
@@ -168,6 +169,9 @@ func TestEndToEndGoSingleBinaryServer(t *testing.T) {
 	track := upData.Tracks[0]
 	if track.DurationMs != 2000 {
 		t.Fatalf("expected 2000ms duration, got %d", track.DurationMs)
+	}
+	if track.LoudnessGain != 1.35 {
+		t.Fatalf("expected 1.35 loudness_gain, got %v", track.LoudnessGain)
 	}
 
 	// 5. Duplicate upload is blocked with 409 and cleaned up on disk
@@ -212,7 +216,7 @@ func TestEndToEndGoSingleBinaryServer(t *testing.T) {
 	}
 	_ = json.NewDecoder(stateResp.Body).Decode(&st)
 	stateResp.Body.Close()
-	if !st.OnAir || st.Playlist.Name != "All Day Go Radio" || st.Track.ID != track.ID {
+	if !st.OnAir || st.Playlist.Name != "All Day Go Radio" || st.Track.ID != track.ID || st.Track.LoudnessGain != 1.35 {
 		t.Fatalf("unexpected radio state: %+v", st)
 	}
 

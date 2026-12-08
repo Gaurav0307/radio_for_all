@@ -44,7 +44,7 @@ import {
   formatDurationMs,
   getNowTimeInputValue,
   getTodayDateInputValue,
-  probeAudioDurationSeconds,
+  probeAudioInfo,
 } from '../utils/format.js';
 
 export default function AdminView({ onBackToRadio }) {
@@ -260,14 +260,15 @@ export default function AdminView({ onBackToRadio }) {
     setLibraryNotice('');
     try {
       const durations = {};
-      await Promise.all(
-        files.map(async (f) => {
-          const sec = await probeAudioDurationSeconds(f);
-          if (sec > 0) durations[f.name] = sec;
-        })
-      );
+      const loudnessGains = {};
+      for (const f of files) {
+        const info = await probeAudioInfo(f);
+        if (info.durationSec > 0) durations[f.name] = info.durationSec;
+        if (info.loudnessGain && info.loudnessGain !== 1) loudnessGains[f.name] = info.loudnessGain;
+      }
       const fd = new FormData();
       fd.append('durations', JSON.stringify(durations));
+      fd.append('loudnessGains', JSON.stringify(loudnessGains));
       if (asJingle) fd.append('isJingle', '1');
       for (const f of files) fd.append('files', f);
       const res = await fetch('/api/admin/tracks/upload', { method: 'POST', body: fd });

@@ -422,12 +422,21 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
         }
       }
 
+      let clientLoudnessGains = {};
+      if (req.body?.loudnessGains) {
+        try {
+          clientLoudnessGains = JSON.parse(req.body.loudnessGains);
+        } catch {
+          clientLoudnessGains = {};
+        }
+      }
+
       const isJingleFlag =
         req.body?.isJingle === '1' || req.body?.isJingle === 'true' ? 1 : 0;
 
       const insertStmt = db.prepare(`
-        INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, loudness_gain, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       const created = [];
@@ -507,6 +516,12 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
             ? file.mimetype
             : 'audio/mpeg');
 
+        const rawLoudness = Number(clientLoudnessGains[file.originalname]);
+        const loudnessGain =
+          Number.isFinite(rawLoudness) && rawLoudness > 0
+            ? Math.max(0.25, Math.min(2.5, rawLoudness))
+            : 1.0;
+
         const info = insertStmt.run(
           file.filename,
           file.originalname,
@@ -518,6 +533,7 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
           file.size,
           fileHash,
           isJingleFlag,
+          loudnessGain,
           Date.now()
         );
 

@@ -114,7 +114,7 @@ func findLibraryDuplicateGroups(tracks []scheduler.Track) []duplicateGroup {
 func (s *Server) handleAdminGetTracks(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
 	rows, err := s.DB.Query(`
 		SELECT t.id, t.filename, t.original_name, t.title, t.artist, t.album,
-		       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, t.created_at,
+		       t.duration_ms, t.mime_type, t.size_bytes, t.file_hash, t.is_jingle, t.likes_count, t.play_count, COALESCE(t.loudness_gain, 1.0), t.created_at,
 		       (SELECT COUNT(*) FROM playlist_tracks pt WHERE pt.track_id = t.id) AS playlist_count
 		FROM tracks t
 		ORDER BY t.created_at DESC, t.id DESC
@@ -131,7 +131,7 @@ func (s *Server) handleAdminGetTracks(w http.ResponseWriter, _ *http.Request, _ 
 		var fh sql.NullString
 		if err := rows.Scan(
 			&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
-			&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.CreatedAt,
+			&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.LoudnessGain, &t.CreatedAt,
 			&t.PlaylistCount,
 		); err == nil {
 			if fh.Valid {
@@ -258,6 +258,7 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 	}
 
 	clientDurations := make(map[string]float64)
+	clientLoudnessGains := make(map[string]float64)
 	isJingleFlag := 0
 	var staged []stagedUpload
 
@@ -287,6 +288,8 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 			val := string(valBytes)
 			if formName == "durations" {
 				_ = json.Unmarshal([]byte(val), &clientDurations)
+			} else if formName == "loudnessGains" {
+				_ = json.Unmarshal([]byte(val), &clientLoudnessGains)
 			} else if formName == "isJingle" {
 				if val == "1" || val == "true" {
 					isJingleFlag = 1
@@ -406,11 +409,21 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 			}
 		}
 
+		loudnessGain := 1.0
+		if g, ok := clientLoudnessGains[f.originalName]; ok && !math.IsNaN(g) && g > 0 {
+			if g < 0.25 {
+				g = 0.25
+			} else if g > 2.5 {
+				g = 2.5
+			}
+			loudnessGain = g
+		}
+
 		now := time.Now().UnixMilli()
 		res, err := s.DB.Exec(`
-			INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, f.filename, f.originalName, meta.Title, meta.Artist, meta.Album, meta.DurationMs, mimeType, f.sizeBytes, f.fileHash, isJingleFlag, now)
+			INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, loudness_gain, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, f.filename, f.originalName, meta.Title, meta.Artist, meta.Album, meta.DurationMs, mimeType, f.sizeBytes, f.fileHash, isJingleFlag, loudnessGain, now)
 		if err != nil {
 			_ = os.Remove(f.tempPath)
 			continue
@@ -429,6 +442,7 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 			SizeBytes:    f.sizeBytes,
 			FileHash:     &fhCopy,
 			IsJingle:     isJingleFlag,
+			LoudnessGain: loudnessGain,
 			CreatedAt:    now,
 		})
 	}

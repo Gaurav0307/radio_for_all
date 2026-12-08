@@ -56,9 +56,10 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
     assert.ok(setCookie && setCookie.includes('rfa_session='));
     const cookieHeader = setCookie.split(';')[0];
 
-    // 3. Upload a real 2-second WAV audio file
+    // 3. Upload a real 2-second WAV audio file with loudness metadata
     const wavBuf = createSilentWavBuffer(2, 8000);
     const form = new FormData();
+    form.append('loudnessGains', JSON.stringify({ 'studio_jingle.wav': 1.35 }));
     form.append('files', new Blob([wavBuf], { type: 'audio/wav' }), 'studio_jingle.wav');
 
     const uploadRes = await fetch(`${baseUrl}/api/admin/tracks/upload`, {
@@ -71,6 +72,7 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
     assert.equal(uploadData.tracks.length, 1);
     const track = uploadData.tracks[0];
     assert.equal(track.duration_ms, 2000);
+    assert.equal(track.loudness_gain, 1.35);
 
     // 4. Create a daily looping playlist covering 00:00 - 23:59
     const createPlRes = await fetch(`${baseUrl}/api/admin/playlists`, {
@@ -312,6 +314,7 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
     const stCheck = await (await fetch(`${baseUrl}/api/radio/state`)).json();
     assert.equal(stCheck.station.crossfade_seconds, '3');
     assert.equal(stCheck.station.audio_limiter_enabled, '0');
+    assert.equal(stCheck.track.loudnessGain, 1.35);
 
     const backupRes = await fetch(`${baseUrl}/api/admin/backup`, {
       headers: { Cookie: cookieHeader },

@@ -22,9 +22,10 @@ import {
   Heart,
   Shuffle,
   History,
+  Sliders,
 } from 'lucide-react';
 import AudioVisualizer from './AudioVisualizer.jsx';
-import { getOrCreateAudioEngine } from '../utils/audioEngine.js';
+import { EQ_PRESETS, getOrCreateAudioEngine } from '../utils/audioEngine.js';
 import { getAccentTheme } from '../utils/theme.js';
 import {
   describeSchedule,
@@ -109,6 +110,14 @@ export default function ListenerView({ onOpenAdmin }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.85);
+  const [eqPreset, setEqPreset] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rfa_eq_preset');
+      return saved && EQ_PRESETS[saved] ? saved : 'broadcast';
+    } catch {
+      return 'broadcast';
+    }
+  });
   const [syncNotice, setSyncNotice] = useState('');
   const [audioError, setAudioError] = useState('');
   const [historyList, setHistoryList] = useState([]);
@@ -272,6 +281,7 @@ export default function ListenerView({ onOpenAdmin }) {
         audioRef.current = nextDeck;
 
         if (engine) {
+          engine.setDeckTrim(nextIdx, state.track.loudnessGain ?? 1);
           const effectiveFade = wasPlayingPrev && nextIdx !== activeIdx ? crossfadeSec : 0;
           engine.switchDecks(activeIdx, nextIdx, effectiveFade, () => {
             if (prevDeck !== nextDeck) {
@@ -307,10 +317,10 @@ export default function ListenerView({ onOpenAdmin }) {
             activeDeck.currentTime = expectedSec;
             setSyncNotice('Resynced to live broadcast');
             setTimeout(() => setSyncNotice(''), 2500);
-          } else if (absDrift > 2.5) {
-            // Smooth rate catch-up prevents audio jumps and Wi-Fi re-buffering stutters
-            activeDeck.playbackRate = drift > 0 ? 1.04 : 0.96;
-          } else if (absDrift < 0.8 && activeDeck.playbackRate !== 1.0) {
+          } else if (absDrift > 3.5) {
+            // Subtle 1.5% nudge keeps pitch/timbre clean without time-stretch artifacts
+            activeDeck.playbackRate = drift > 0 ? 1.015 : 0.985;
+          } else if (absDrift < 1.2 && activeDeck.playbackRate !== 1.0) {
             activeDeck.playbackRate = 1.0;
           }
         }
@@ -454,6 +464,17 @@ export default function ListenerView({ onOpenAdmin }) {
     }
   }, [limiterEnabled]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('rfa_eq_preset', eqPreset);
+    } catch {
+      // ignore
+    }
+    if (engineRef.current) {
+      engineRef.current.setEqPreset(eqPreset);
+    }
+  }, [eqPreset]);
+
   const handleToggleTuneIn = async () => {
     const decks = [deckARef.current, deckBRef.current];
     const activeDeck = decks[activeDeckIdxRef.current];
@@ -477,6 +498,7 @@ export default function ListenerView({ onOpenAdmin }) {
     if (engine) {
       engine.setMasterVolume(isMuted ? 0 : volume);
       engine.setLimiterEnabled(limiterEnabled);
+      engine.setEqPreset(eqPreset);
     }
 
     if (broadcast?.onAir) {
@@ -1072,6 +1094,28 @@ export default function ListenerView({ onOpenAdmin }) {
                     className="w-24 sm:w-32 accent-amber-500 cursor-pointer"
                     aria-label="Volume"
                   />
+                </div>
+
+                <div
+                  className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-xs"
+                  title="Broadcast Sound Profile (EQ)"
+                >
+                  <Sliders className={`w-4 h-4 ${theme.textAccent} shrink-0`} />
+                  <select
+                    value={eqPreset}
+                    onChange={(e) => {
+                      ensureEngine();
+                      setEqPreset(e.target.value);
+                    }}
+                    aria-label="Sound Profile"
+                    className="bg-transparent text-zinc-200 font-medium focus:outline-none cursor-pointer"
+                  >
+                    {Object.entries(EQ_PRESETS).map(([key, preset]) => (
+                      <option key={key} value={key} className="bg-zinc-900 text-zinc-100">
+                        EQ: {preset.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>

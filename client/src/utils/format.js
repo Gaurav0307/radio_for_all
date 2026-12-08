@@ -106,3 +106,51 @@ export function probeAudioDurationSeconds(file) {
     }
   });
 }
+
+export async function probeAudioInfo(file) {
+  const durationSec = await probeAudioDurationSeconds(file);
+  let loudnessGain = 1;
+
+  if (file && file.size > 0 && file.size <= 50 * 1024 * 1024) {
+    let ctx = null;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        ctx = new AudioCtx();
+        const arrayBuf = await file.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuf);
+        const channels = decoded.numberOfChannels;
+        const len = decoded.length;
+        if (channels > 0 && len > 0) {
+          const step = Math.max(1, Math.floor(len / 120000));
+          let sumSq = 0;
+          let count = 0;
+          let peak = 0;
+          for (let c = 0; c < channels; c++) {
+            const data = decoded.getChannelData(c);
+            for (let i = 0; i < len; i += step) {
+              const s = data[i];
+              const abs = s < 0 ? -s : s;
+              if (abs > peak) peak = abs;
+              sumSq += s * s;
+              count++;
+            }
+          }
+          const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+          if (rms > 0.002) {
+            const rawGain = 0.16 / rms;
+            const peakCap = peak > 0 ? 0.89 / peak : 2.2;
+            const clamped = Math.max(0.32, Math.min(2.2, Math.min(rawGain, peakCap)));
+            loudnessGain = Math.round(clamped * 1000) / 1000;
+          }
+        }
+      }
+    } catch {
+      loudnessGain = 1;
+    } finally {
+      if (ctx) ctx.close().catch(() => {});
+    }
+  }
+
+  return { durationSec, loudnessGain };
+}

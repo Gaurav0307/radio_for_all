@@ -80,6 +80,7 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
       size_bytes INTEGER NOT NULL DEFAULT 0,
       file_hash TEXT,
       is_jingle INTEGER NOT NULL DEFAULT 0,
+      loudness_gain REAL NOT NULL DEFAULT 1.0,
       created_at INTEGER NOT NULL
     );
 
@@ -185,6 +186,10 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		return nil, err
 	}
 	if err := ensureColumn(conn, "tracks", "play_count", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if err := ensureColumn(conn, "tracks", "loudness_gain", "REAL NOT NULL DEFAULT 1.0"); err != nil {
 		conn.Close()
 		return nil, err
 	}

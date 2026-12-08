@@ -369,7 +369,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
     .prepare(`
       SELECT sr.*, t.filename, t.original_name, t.title AS track_title, t.artist AS track_artist,
              t.album AS track_album, t.duration_ms AS track_duration_ms, t.mime_type AS track_mime_type,
-             t.likes_count AS track_likes_count
+             t.likes_count AS track_likes_count, COALESCE(t.loudness_gain, 1.0) AS track_loudness_gain
       FROM song_requests sr
       JOIN tracks t ON t.id = sr.track_id
       WHERE sr.status = 'queued' AND sr.play_at_ms IS NOT NULL AND sr.ends_at_ms IS NOT NULL
@@ -426,6 +426,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
         isJingle: false,
         jingleRole: null,
         likesCount: Number(activeRequest.track_likes_count) || 0,
+        loudnessGain: Number(activeRequest.track_loudness_gain) || 1.0,
       },
       playback: {
         trackIndex: 0,
@@ -623,6 +624,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
       isJingle: Boolean(resolved.isJingle),
       jingleRole: resolved.jingleRole || null,
       likesCount: Number(resolved.track.likes_count) || 0,
+      loudnessGain: Number(resolved.track.loudness_gain) || 1.0,
     },
     playback: {
       trackIndex: resolved.trackIndex,

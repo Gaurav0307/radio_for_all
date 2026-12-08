@@ -25,7 +25,7 @@ import {
   formatDurationMs,
   getNowTimeInputValue,
   getTodayDateInputValue,
-  probeAudioDurationSeconds,
+  probeAudioInfo,
 } from '../utils/format.js';
 
 function createDefaultSlot(type = 'weekly') {
@@ -131,16 +131,17 @@ export default function PlaylistEditorModal({
 
     try {
       const durations = {};
-      await Promise.all(
-        files.map(async (f) => {
-          const sec = await probeAudioDurationSeconds(f);
-          if (sec > 0) durations[f.name] = sec;
-        })
-      );
+      const loudnessGains = {};
+      for (const f of files) {
+        const info = await probeAudioInfo(f);
+        if (info.durationSec > 0) durations[f.name] = info.durationSec;
+        if (info.loudnessGain && info.loudnessGain !== 1) loudnessGains[f.name] = info.loudnessGain;
+      }
 
       setUploadStatus(`Uploading ${files.length} audio file(s) to broadcast server...`);
       const formData = new FormData();
       formData.append('durations', JSON.stringify(durations));
+      formData.append('loudnessGains', JSON.stringify(loudnessGains));
       for (const f of files) {
         formData.append('files', f);
       }

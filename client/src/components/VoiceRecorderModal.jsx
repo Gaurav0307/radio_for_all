@@ -8,11 +8,13 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
   const [blob, setBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [title, setTitle] = useState('Studio Voice Announcement');
+  const [studioMic, setStudioMic] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   const mediaRecorderRef = useRef(null);
   const streamRef = useRef(null);
+  const voiceCtxRef = useRef(null);
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
   const startTimeRef = useRef(0);
@@ -22,6 +24,10 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
       if (timerRef.current) clearInterval(timerRef.current);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (voiceCtxRef.current) {
+        voiceCtxRef.current.close().catch(() => {});
+        voiceCtxRef.current = null;
       }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
@@ -34,12 +40,57 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          sampleRate: 48000,
+          echoCancellation: false,
+          autoGainControl: !studioMic,
+          noiseSuppression: !studioMic,
+        },
+      });
       streamRef.current = stream;
+
+      // Apply clean vocal DSP chain (85 Hz rumble filter + broadcast voice compression)
+      let recordStream = stream;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx({ sampleRate: 48000 });
+          voiceCtxRef.current = ctx;
+          const src = ctx.createMediaStreamSource(stream);
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 85;
+          hp.Q.value = 0.707;
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -20;
+          comp.knee.value = 10;
+          comp.ratio.value = 3;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.14;
+
+          const gain = ctx.createGain();
+          gain.gain.value = 1.25;
+
+          const dest = ctx.createMediaStreamDestination();
+          src.connect(hp);
+          hp.connect(comp);
+          comp.connect(gain);
+          gain.connect(dest);
+          recordStream = dest.stream;
+        }
+      } catch {
+        recordStream = stream;
+      }
 
       const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
       const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-      const recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+      const recorderOpts = chosenMime
+        ? { mimeType: chosenMime, audioBitsPerSecond: 128000 }
+        : { audioBitsPerSecond: 128000 };
+      const recorder = new MediaRecorder(recordStream, recorderOpts);
 
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
@@ -52,6 +103,10 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
         setPreviewUrl(URL.createObjectURL(finalBlob));
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
+        if (voiceCtxRef.current) {
+          voiceCtxRef.current.close().catch(() => {});
+          voiceCtxRef.current = null;
+        }
       };
 
       mediaRecorderRef.current = recorder;
@@ -166,6 +221,22 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
             className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
           />
         </div>
+
+        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={studioMic}
+            disabled={recording}
+            onChange={(e) => setStudioMic(e.target.checked)}
+            className="mt-0.5 accent-amber-500 rounded"
+          />
+          <div>
+            <div className="font-medium text-zinc-200">Studio Unfiltered Mic (48 kHz, 128 kbps)</div>
+            <div className="text-[11px] text-zinc-500">
+              Disables aggressive browser AGC/noise gates with an 85 Hz vocal high-pass + broadcast compressor. Uncheck in noisy rooms.
+            </div>
+          </div>
+        </label>
 
         <div className="p-5 rounded-2xl bg-zinc-950 border border-zinc-800 flex flex-col items-center gap-3">
           <div className="text-2xl font-mono-tech font-bold text-white">
