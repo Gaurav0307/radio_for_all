@@ -14,6 +14,7 @@ import {
   Sparkles,
   Check,
   FolderPlus,
+  Megaphone,
 } from 'lucide-react';
 import {
   DAY_NAMES_SHORT,
@@ -65,6 +66,12 @@ export default function PlaylistEditorModal({
   const [isActive, setIsActive] = useState(
     playlist ? Boolean(playlist.is_active) : true
   );
+  const [introJingleId, setIntroJingleId] = useState(
+    playlist?.intro_jingle_id ? String(playlist.intro_jingle_id) : ''
+  );
+  const [jingleEveryN, setJingleEveryN] = useState(
+    playlist?.jingle_every_n ? String(playlist.jingle_every_n) : '0'
+  );
   const [selectedTracks, setSelectedTracks] = useState(
     () => playlist?.tracks?.map((t) => ({ ...t })) || []
   );
@@ -90,6 +97,14 @@ export default function PlaylistEditorModal({
   const handleLocalFileUpload = async (fileList) => {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
+
+    const maxBytes = 500 * 1024 * 1024;
+    const oversized = files.find((f) => f.size > maxBytes);
+    if (oversized) {
+      setError(`"${oversized.name}" exceeds the 500 MB per-file upload limit.`);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     setUploading(true);
     setError('');
@@ -117,13 +132,23 @@ export default function PlaylistEditorModal({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 409 && onTracksUploaded) {
+          onTracksUploaded([]);
+        }
         throw new Error(data.error || 'Upload failed');
       }
 
       const uploaded = data.tracks || [];
+      const duplicates = data.duplicates || [];
       setSelectedTracks((prev) => [...prev, ...uploaded]);
       if (onTracksUploaded) onTracksUploaded(uploaded);
-      setUploadStatus(`Added ${uploaded.length} track(s) from your computer.`);
+      if (duplicates.length > 0) {
+        const dupNames = duplicates.map((d) => `"${d.fileName}"`).join(', ');
+        setError(
+          `Skipped duplicate song(s): ${dupNames} already in library (use "Add from Library" to reuse existing tracks).`
+        );
+      }
+      setUploadStatus(`Added ${uploaded.length} new track(s) from your computer.`);
       setTimeout(() => setUploadStatus(''), 3500);
     } catch (err) {
       setError(err.message || 'Failed to upload audio files');
@@ -211,6 +236,8 @@ export default function PlaylistEditorModal({
         playMode,
         isFallback,
         isActive,
+        introJingleId: introJingleId ? Number(introJingleId) : null,
+        jingleEveryN: Math.max(0, Number(jingleEveryN) || 0),
         trackIds: selectedTracks.map((t) => t.id),
         schedules: schedules.map((s) => ({
           scheduleType: s.scheduleType,
@@ -485,7 +512,7 @@ export default function PlaylistEditorModal({
                   Click to select local music files from your computer
                 </div>
                 <div className="text-xs text-zinc-500 mt-1">
-                  Supports MP3, WAV, OGG, M4A, FLAC, AAC, OPUS
+                  Supports MP3, WAV, OGG, M4A, FLAC, AAC, OPUS • Up to 500 MB per file • Duplicates blocked
                 </div>
               </div>
             ) : (
@@ -542,6 +569,56 @@ export default function PlaylistEditorModal({
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Section 2b: Show Intro & Station Jingles */}
+          <div className="space-y-3 pt-2 border-t border-zinc-800/80">
+            <div>
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-purple-400" />
+                Announcements & Jingles (Optional)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Play an intro announcement when this show starts, or insert a Station ID jingle every few songs.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">
+                  Show Intro Jingle / Announcement
+                </label>
+                <select
+                  value={introJingleId}
+                  onChange={(e) => setIntroJingleId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                >
+                  <option value="">None</option>
+                  {allTracks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.is_jingle ? '[Jingle] ' : ''}
+                      {t.title} ({formatDurationMs(t.duration_ms)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">
+                  Insert Bumper Jingle Every N Tracks
+                </label>
+                <select
+                  value={jingleEveryN}
+                  onChange={(e) => setJingleEveryN(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                >
+                  <option value="0">Use Station Default (or Off)</option>
+                  <option value="1">Every 1 track</option>
+                  <option value="2">Every 2 tracks</option>
+                  <option value="3">Every 3 tracks</option>
+                  <option value="5">Every 5 tracks</option>
+                  <option value="10">Every 10 tracks</option>
+                </select>
+              </div>
+            </div>
           </div>
 
           {/* Section 3: Broadcast Schedule Rules */}

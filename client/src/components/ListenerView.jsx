@@ -14,8 +14,15 @@ import {
   Shield,
   Waves,
   Sparkles,
+  Megaphone,
+  HeartHandshake,
+  Send,
+  QrCode,
+  ExternalLink,
+  Heart,
 } from 'lucide-react';
 import AudioVisualizer from './AudioVisualizer.jsx';
+import { getAccentTheme } from '../utils/theme.js';
 import {
   describeSchedule,
   formatClockTime,
@@ -26,6 +33,20 @@ import {
 export default function ListenerView({ onOpenAdmin }) {
   const [broadcast, setBroadcast] = useState(null);
   const [scheduleList, setScheduleList] = useState([]);
+  const [catalogTracks, setCatalogTracks] = useState([]);
+  const [requestsEnabled, setRequestsEnabled] = useState(true);
+  const [recentRequests, setRecentRequests] = useState([]);
+  const [reqForm, setReqForm] = useState({
+    listenerName: '',
+    trackId: '',
+    requestedTitle: '',
+    requestedArtist: '',
+    dedicationNote: '',
+  });
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [reqNotice, setReqNotice] = useState('');
+  const [reqError, setReqError] = useState('');
+
   const [tunedIn, setTunedIn] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -54,6 +75,26 @@ export default function ListenerView({ onOpenAdmin }) {
       }
     } catch {
       // ignore transient network errors
+    }
+  }, []);
+
+  const fetchRequestsAndCatalog = useCallback(async () => {
+    try {
+      const [catRes, reqRes] = await Promise.all([
+        fetch('/api/radio/catalog'),
+        fetch('/api/radio/requests'),
+      ]);
+      if (catRes.ok) {
+        const d = await catRes.json();
+        setRequestsEnabled(d.enabled !== false);
+        setCatalogTracks(d.tracks || []);
+      }
+      if (reqRes.ok) {
+        const d = await reqRes.json();
+        setRecentRequests(d.requests || []);
+      }
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -135,6 +176,7 @@ export default function ListenerView({ onOpenAdmin }) {
       .catch(() => {});
 
     fetchSchedule();
+    fetchRequestsAndCatalog();
 
     const es = new EventSource('/api/radio/events');
 
@@ -147,6 +189,7 @@ export default function ListenerView({ onOpenAdmin }) {
         setBroadcast(data);
         if (data.reason === 'admin_update' || data.reason === 'transition') {
           fetchSchedule();
+          fetchRequestsAndCatalog();
         }
         syncAudioToState(data, false);
       } catch {
@@ -167,7 +210,7 @@ export default function ListenerView({ onOpenAdmin }) {
       active = false;
       es.close();
     };
-  }, [fetchSchedule, syncAudioToState]);
+  }, [fetchSchedule, fetchRequestsAndCatalog, syncAudioToState]);
 
   // Smooth progress & station clock ticker
   useEffect(() => {
@@ -260,11 +303,65 @@ export default function ListenerView({ onOpenAdmin }) {
       .catch(() => {});
   };
 
+  const handleSubmitRequest = async (e) => {
+    e.preventDefault();
+    setReqError('');
+    setReqNotice('');
+    setReqSubmitting(true);
+    try {
+      const payload = {
+        listenerName: reqForm.listenerName,
+        trackId: reqForm.trackId || null,
+        requestedTitle: reqForm.requestedTitle,
+        requestedArtist: reqForm.requestedArtist,
+        dedicationNote: reqForm.dedicationNote,
+      };
+      const res = await fetch('/api/radio/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit song request');
+      setReqForm({
+        listenerName: reqForm.listenerName,
+        trackId: '',
+        requestedTitle: '',
+        requestedArtist: '',
+        dedicationNote: '',
+      });
+      setReqNotice('Request sent to the station admin! Check the queue below.');
+      fetchRequestsAndCatalog();
+      setTimeout(() => setReqNotice(''), 5000);
+    } catch (err) {
+      setReqError(err.message);
+    } finally {
+      setReqSubmitting(false);
+    }
+  };
+
   const station = broadcast?.station || {
     station_name: 'Radio For All',
     station_tagline: 'Live Curated Internet Broadcast',
     station_genre: 'Community Radio',
+    station_accent: 'amber',
+    station_announcement: '',
+    artworkUrl: null,
+    requests_enabled: '1',
+    donation_enabled: '0',
+    donation_title: 'Support Our Station',
+    donation_description: '',
+    donation_link: '',
+    donationQrUrl: null,
   };
+  const theme = getAccentTheme(station.station_accent);
+  const showSongRequests =
+    station.requests_enabled !== undefined ? station.requests_enabled !== '0' : requestsEnabled;
+  const showDonation = station.donation_enabled === '1';
+  const safeDonationHref =
+    station.donation_link && /^(https?:\/\/|upi:\/\/)/i.test(station.donation_link.trim())
+      ? station.donation_link.trim()
+      : null;
 
   const onAir = Boolean(broadcast?.onAir);
   const progressPct =
@@ -291,7 +388,7 @@ export default function ListenerView({ onOpenAdmin }) {
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
           className={`absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full blur-[140px] transition-colors duration-1000 ${
-            onAir ? 'bg-amber-500/15' : 'bg-zinc-700/10'
+            onAir ? theme.glow : 'bg-zinc-700/10'
           }`}
         />
       </div>
@@ -301,15 +398,23 @@ export default function ListenerView({ onOpenAdmin }) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div
-              className={`relative w-11 h-11 rounded-xl flex items-center justify-center border ${
+              className={`relative w-12 h-12 rounded-xl flex items-center justify-center border overflow-hidden ${
                 onAir
-                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
+                  ? theme.iconBox
                   : 'bg-zinc-900 border-zinc-800 text-zinc-500'
               }`}
             >
-              <Radio className="w-5 h-5" />
+              {station.artworkUrl ? (
+                <img
+                  src={station.artworkUrl}
+                  alt={station.station_name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Radio className="w-5 h-5" />
+              )}
               {onAir && (
-                <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-zinc-950" />
+                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-zinc-950" />
               )}
             </div>
             <div>
@@ -350,6 +455,13 @@ export default function ListenerView({ onOpenAdmin }) {
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        {station.station_announcement && (
+          <div className={`rounded-2xl border px-4 py-3 flex items-center gap-3 text-sm ${theme.pill}`}>
+            <Megaphone className="w-4 h-4 shrink-0" />
+            <span className="font-medium">{station.station_announcement}</span>
+          </div>
+        )}
+
         {/* Live Broadcast Console */}
         <section className="rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-zinc-800/90 shadow-2xl overflow-hidden">
           {/* Console Top Status Bar */}
@@ -371,8 +483,13 @@ export default function ListenerView({ onOpenAdmin }) {
               )}
 
               {onAir && broadcast.playlist && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
-                  {broadcast.playlist.playMode === 'loop' ? (
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${theme.pill}`}>
+                  {broadcast.isRequest ? (
+                    <>
+                      <HeartHandshake className="w-3.5 h-3.5" />
+                      Listener Request
+                    </>
+                  ) : broadcast.playlist.playMode === 'loop' ? (
                     <>
                       <Repeat className="w-3.5 h-3.5" />
                       Play in a Loop
@@ -383,6 +500,13 @@ export default function ListenerView({ onOpenAdmin }) {
                       Play Once
                     </>
                   )}
+                </span>
+              )}
+
+              {onAir && broadcast.track?.isJingle && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 text-xs font-medium">
+                  <Megaphone className="w-3.5 h-3.5" />
+                  {broadcast.track.jingleRole || 'Station ID'}
                 </span>
               )}
 
@@ -415,8 +539,18 @@ export default function ListenerView({ onOpenAdmin }) {
                     isPlaying && onAir ? 'animate-[spin_10s_linear_infinite]' : ''
                   }`}
                 >
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center shadow-lg">
-                    <Disc3 className="w-8 h-8 text-zinc-950" />
+                  <div className="w-20 h-20 rounded-full bg-zinc-900 border-2 border-zinc-700 overflow-hidden flex items-center justify-center shadow-lg">
+                    {station.artworkUrl ? (
+                      <img
+                        src={station.artworkUrl}
+                        alt={station.station_name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className={`w-full h-full bg-gradient-to-br ${theme.progress} flex items-center justify-center`}>
+                        <Disc3 className="w-8 h-8 text-zinc-950" />
+                      </div>
+                    )}
                   </div>
                 </div>
                 {onAir && (
@@ -432,7 +566,7 @@ export default function ListenerView({ onOpenAdmin }) {
               {onAir ? (
                 <>
                   <div className="space-y-1.5">
-                    <div className="text-xs font-semibold uppercase tracking-widest text-amber-400/90 flex items-center gap-2">
+                    <div className={`text-xs font-semibold uppercase tracking-widest flex items-center gap-2 ${theme.textAccent}`}>
                       <Waves className="w-3.5 h-3.5" />
                       <span>Now Broadcasting • {broadcast.playlist.name}</span>
                     </div>
@@ -445,6 +579,17 @@ export default function ListenerView({ onOpenAdmin }) {
                         <span className="text-zinc-500"> — {broadcast.track.album}</span>
                       ) : null}
                     </p>
+                    {broadcast.isRequest && broadcast.request && (
+                      <div className={`mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${theme.pill}`}>
+                        <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Requested by <strong>{broadcast.request.listenerName}</strong>
+                          {broadcast.request.dedicationNote
+                            ? ` — "${broadcast.request.dedicationNote}"`
+                            : ''}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Live Spectrum Visualizer */}
@@ -453,6 +598,7 @@ export default function ListenerView({ onOpenAdmin }) {
                       audioRef={audioRef}
                       isPlaying={isPlaying}
                       isOnAir={onAir}
+                      vizColors={theme}
                     />
                   </div>
 
@@ -460,7 +606,7 @@ export default function ListenerView({ onOpenAdmin }) {
                   <div className="space-y-2">
                     <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-amber-500 to-red-500 transition-all duration-200"
+                        className={`h-full bg-gradient-to-r ${theme.progress} transition-all duration-200`}
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
@@ -511,7 +657,7 @@ export default function ListenerView({ onOpenAdmin }) {
                   className={`inline-flex items-center gap-3 px-7 py-3.5 rounded-2xl font-semibold text-sm sm:text-base transition cursor-pointer shadow-lg ${
                     tunedIn
                       ? 'bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-600'
-                      : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 shadow-amber-500/20'
+                      : `bg-gradient-to-r ${theme.cta}`
                   }`}
                 >
                   {tunedIn ? (
@@ -582,8 +728,20 @@ export default function ListenerView({ onOpenAdmin }) {
                     className="py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-zinc-200 truncate">
-                        {t.title}
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-zinc-200 truncate">
+                          {t.title}
+                        </span>
+                        {t.isRequest && (
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${theme.pill}`}>
+                            Request • {t.listenerName}
+                          </span>
+                        )}
+                        {t.isJingle && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                            {t.jingleRole || 'Jingle'}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-zinc-500 truncate">{t.artist}</div>
                     </div>
@@ -666,6 +824,232 @@ export default function ListenerView({ onOpenAdmin }) {
             )}
           </section>
         </div>
+
+        {/* Listener Song Requests & Dedications */}
+        {showSongRequests && (
+          <section className="rounded-2xl bg-zinc-900/70 border border-zinc-800/80 p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form onSubmit={handleSubmitRequest} className="lg:col-span-6 space-y-4">
+              <div>
+                <h3 className="text-base font-semibold text-white flex items-center gap-2">
+                  <HeartHandshake className={`w-4 h-4 ${theme.textAccent}`} />
+                  Request a Song & Send a Dedication
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Pick a song from the station library or suggest one for the DJ to queue live.
+                </p>
+              </div>
+
+              {reqError && (
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-300">
+                  {reqError}
+                </div>
+              )}
+              {reqNotice && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300">
+                  {reqNotice}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">Your Name</label>
+                  <input
+                    type="text"
+                    value={reqForm.listenerName}
+                    onChange={(e) =>
+                      setReqForm((f) => ({ ...f, listenerName: e.target.value }))
+                    }
+                    placeholder="e.g., Alex"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    Pick from Station Library (Optional)
+                  </label>
+                  <select
+                    value={reqForm.trackId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const match = catalogTracks.find((t) => String(t.id) === val);
+                      setReqForm((f) => ({
+                        ...f,
+                        trackId: val,
+                        requestedTitle: match ? match.title : '',
+                        requestedArtist: match ? match.artist : '',
+                      }));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="">-- Or type a custom song below --</option>
+                    {catalogTracks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title} — {t.artist}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {!reqForm.trackId && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">Song Title *</label>
+                    <input
+                      type="text"
+                      value={reqForm.requestedTitle}
+                      onChange={(e) =>
+                        setReqForm((f) => ({ ...f, requestedTitle: e.target.value }))
+                      }
+                      placeholder="Enter song name"
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                      required={!reqForm.trackId}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">Artist</label>
+                    <input
+                      type="text"
+                      value={reqForm.requestedArtist}
+                      onChange={(e) =>
+                        setReqForm((f) => ({ ...f, requestedArtist: e.target.value }))
+                      }
+                      placeholder="Artist name"
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">
+                  Dedication / Shoutout Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={reqForm.dedicationNote}
+                  onChange={(e) =>
+                    setReqForm((f) => ({ ...f, dedicationNote: e.target.value }))
+                  }
+                  placeholder="Happy Friday everyone!"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={reqSubmitting}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs transition cursor-pointer shadow bg-gradient-to-r ${theme.cta} disabled:opacity-50`}
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{reqSubmitting ? 'Sending...' : 'Submit Song Request'}</span>
+              </button>
+            </form>
+
+            <div className="lg:col-span-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-semibold text-white">Recent Listener Requests</h4>
+                <span className="text-xs text-zinc-500">{recentRequests.length} recent</span>
+              </div>
+              {recentRequests.length === 0 ? (
+                <div className="rounded-xl bg-zinc-950/60 border border-zinc-800/80 p-6 text-xs text-zinc-500">
+                  No requests yet — be the first listener to request a track!
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {recentRequests.slice(0, 10).map((r) => (
+                    <div
+                      key={r.id}
+                      className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-zinc-200 truncate">
+                          {r.requested_title}
+                          {r.requested_artist ? (
+                            <span className="text-zinc-400 font-normal"> — {r.requested_artist}</span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          By {r.listener_name}
+                          {r.dedication_note ? ` • "${r.dedication_note}"` : ''}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0 ${
+                          r.status === 'queued'
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : r.status === 'played'
+                              ? 'bg-zinc-800 text-zinc-400'
+                              : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        {r.status === 'queued'
+                          ? 'Queued Air'
+                          : r.status === 'played'
+                            ? 'Aired'
+                            : 'Pending'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Listener Support / Donation QR Code Section */}
+        {showDonation && (
+          <section className="rounded-2xl bg-zinc-900/70 border border-zinc-800/80 p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div className="space-y-2.5 text-center sm:text-left max-w-xl">
+              <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs font-medium ${theme.pill}`}>
+                <Heart className="w-3.5 h-3.5" />
+                Support the Station
+              </div>
+              <h3 className="text-xl font-bold text-white">
+                {station.donation_title || 'Support Our Station'}
+              </h3>
+              {station.donation_description && (
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  {station.donation_description}
+                </p>
+              )}
+              {safeDonationHref && (
+                <div className="pt-1">
+                  <a
+                    href={safeDonationHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow bg-gradient-to-r ${theme.cta}`}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open Donation Link</span>
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {station.donationQrUrl ? (
+              <div className="shrink-0 flex flex-col items-center gap-2">
+                <div className="p-3 rounded-2xl bg-white shadow-xl border border-zinc-200">
+                  <img
+                    src={station.donationQrUrl}
+                    alt="Donation QR Code"
+                    className="w-40 h-40 object-contain block"
+                  />
+                </div>
+                <span className="text-[11px] text-zinc-400 flex items-center gap-1">
+                  <QrCode className="w-3.5 h-3.5" />
+                  Scan QR code to donate
+                </span>
+              </div>
+            ) : (
+              <div className="shrink-0 w-40 h-40 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col items-center justify-center text-center p-4 text-xs text-zinc-500">
+                <QrCode className="w-8 h-8 mb-2 text-zinc-600" />
+                QR code not uploaded yet
+              </div>
+            )}
+          </section>
+        )}
       </main>
     </div>
   );

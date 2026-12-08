@@ -193,3 +193,51 @@ test('Specific Date overrides Weekly, which overrides 24/7 Fallback, and support
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Show intro jingle and periodic bumper jingles insert deterministically', () => {
+  const { dir, db, t1, t2 } = setupTestDb();
+  try {
+    const jingleId = Number(
+      db
+        .prepare(
+          "INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, is_jingle, created_at) VALUES ('j.wav', 'j.wav', 'Station ID Jingle', 'Radio For All', '', 15000, 'audio/wav', 512, 1, ?)"
+        )
+        .run(Date.now()).lastInsertRowid
+    );
+
+    const now = Date.now();
+    const pid = Number(
+      db
+        .prepare(
+          'INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, created_at, updated_at) VALUES (?, ?, ?, 0, 1, ?, 1, ?, ?)'
+        )
+        .run('Jingle Show', '', 'loop', jingleId, now, now).lastInsertRowid
+    );
+    db.prepare('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, 0)').run(pid, t1);
+    db.prepare('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, 1)').run(pid, t2);
+    db.prepare(
+      'INSERT INTO schedules (playlist_id, schedule_type, specific_date, start_time, end_time, enabled, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)'
+    ).run(pid, 'date', '2026-12-12', '09:00', '11:00', now);
+
+    const baseMs = localDateAtTime('2026-12-12', '09:00');
+    // 09:00:05 -> Intro jingle (15s)
+    const atIntro = resolveBroadcastState(db, baseMs + 5_000);
+    assert.equal(atIntro.track.title, 'Station ID Jingle');
+    assert.equal(atIntro.track.isJingle, true);
+    assert.equal(atIntro.track.jingleRole, 'Show Intro');
+
+    // 09:00:25 -> Track One (60s)
+    const atTrack1 = resolveBroadcastState(db, baseMs + 25_000);
+    assert.equal(atTrack1.track.title, 'Track One');
+    assert.equal(atTrack1.track.isJingle, false);
+
+    // 09:01:20 (80s elapsed: 15s intro + 60s track1 = 75s -> bumper jingle at 75s..90s!)
+    const atBumper = resolveBroadcastState(db, baseMs + 80_000);
+    assert.equal(atBumper.track.title, 'Station ID Jingle');
+    assert.equal(atBumper.track.isJingle, true);
+    assert.equal(atBumper.track.jingleRole, 'Station ID');
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

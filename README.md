@@ -1,23 +1,27 @@
 # Radio For All
 
-A live scheduled internet radio broadcast web application where listeners tune into a synchronized broadcast stream and admins upload local music files, configure **Play Once** or **Play in a Loop** playlists, and schedule shows by date, day of week, and time.
+A live scheduled internet radio broadcast web application where listeners tune into a synchronized broadcast stream and admins upload local music files, configure **Play Once** or **Play in a Loop** playlists, manage listener song requests, customize station branding, insert station jingles/announcements, and schedule shows by date, day of week, and time.
 
 ## Features
 
 - **Synchronized Live Radio Stream (`/`)**:
   - Listeners hear the exact live track and timestamp currently broadcasting on the station clock.
   - Real-time Server-Sent Events (`/api/radio/events`) push track transitions, schedule changes, and live listener counts.
-  - Live Web Audio frequency spectrum visualizer, up-next queue, and 7-day upcoming schedule.
+  - Live Web Audio frequency spectrum visualizer themed to the station's accent color, custom cover artwork, live announcement banner, up-next queue, and 7-day upcoming schedule.
+  - **Listener Song Requests & Dedications**: Listeners can request songs from the station library (or suggest custom songs) with an optional dedication message.
 - **Admin Studio (`/admin`)**:
-  - Secure admin login (default initial credentials: `admin` / `admin123`, changeable inside **Station Settings**).
-  - Select local audio files from your computer (`MP3`, `WAV`, `OGG`, `M4A`, `FLAC`, `AAC`, `OPUS`) directly while creating playlists or into the Station Music Library.
+  - Secure admin login (default initial credentials: `admin` / `admin123`, changeable inside **Branding & Settings**).
+  - Select local audio files from your computer (`MP3`, `WAV`, `OGG`, `M4A`, `FLAC`, `AAC`, `OPUS`) directly while creating playlists or into the **Music & Jingles** library.
   - Choose **Play Once** (plays tracks once in order and stops when done) or **Play in a Loop** (repeats continuously during the scheduled window).
   - Schedule multiple playlists for any **Specific Date & Time**, **Days of Week & Time**, **Daily**, overnight windows (e.g., `22:00` – `02:00`), or a **24/7 Fallback Auto-DJ**.
+  - **Announcements & Jingles**: Upload station IDs/jingles, assign a Show Intro jingle per playlist, or auto-insert a bumper jingle every N songs.
+  - **Song Requests Moderation**: Review listener requests and approve them to air next or play immediately.
+  - **Custom Station Branding**: Upload custom station logo/cover artwork, pick an accent color theme, and display a live listener announcement banner.
   - Built-in **Schedule Preview & Time Simulator** to check what will air at any future date and time.
 
-## Running the App
+## Running Locally
 
-1. Install dependencies (if not already installed):
+1. Install dependencies:
    ```bash
    npm install
    ```
@@ -26,7 +30,7 @@ A live scheduled internet radio broadcast web application where listeners tune i
    npm run build
    npm start
    ```
-   Then open `http://localhost:3001` in your browser (`http://localhost:3001/admin` for Admin Studio).
+   Open `http://localhost:3001` for the public radio and `http://localhost:3001/admin` for Admin Studio.
 
 ### Development Mode
 
@@ -34,6 +38,22 @@ Run the backend and Vite dev server in separate terminals:
 ```bash
 npm run dev:server
 npm run dev:client
+```
+
+## Deploying with Docker
+
+Build and run the container with persistent volumes for the SQLite database (`data/`) and uploaded audio/artwork (`uploads/`):
+
+```bash
+docker build -t radio-for-all .
+docker run -d \
+  -p 3001:3001 \
+  -e ADMIN_USER=admin \
+  -e ADMIN_PASS=change_this_password \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/uploads:/app/uploads \
+  --name radio-for-all \
+  radio-for-all
 ```
 
 ## Running Tests

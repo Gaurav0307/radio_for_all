@@ -116,11 +116,15 @@ function validateAndNormalizeSchedules(schedules) {
   return normalized;
 }
 
-export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
+const ALLOWED_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
+const VALID_ACCENTS = new Set(['amber', 'emerald', 'sky', 'rose', 'violet']);
+
+export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandingDir }) {
   const router = express.Router();
   const requireAdmin = makeRequireAdmin(secret, db);
 
   fs.mkdirSync(uploadsDir, { recursive: true });
+  if (brandingDir) fs.mkdirSync(brandingDir, { recursive: true });
 
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, uploadsDir),
@@ -131,9 +135,11 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
     },
   });
 
+  const MAX_AUDIO_FILE_BYTES = 500 * 1024 * 1024; // 500 MB per music file
+
   const upload = multer({
     storage,
-    limits: { fileSize: 150 * 1024 * 1024, files: 50 },
+    limits: { fileSize: MAX_AUDIO_FILE_BYTES, files: 50 },
     fileFilter: (_req, file, cb) => {
       const ext = path.extname(file.originalname).toLowerCase();
       const isAudioMime = file.mimetype && file.mimetype.startsWith('audio/');
@@ -141,6 +147,68 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
         cb(null, true);
       } else {
         cb(new Error(`Unsupported audio file type: ${file.originalname}`));
+      }
+    },
+  });
+
+  function computeFileSha256(filePath) {
+    return new Promise((resolve, reject) => {
+      const hash = crypto.createHash('sha256');
+      const stream = fs.createReadStream(filePath);
+      stream.on('data', (chunk) => hash.update(chunk));
+      stream.on('end', () => resolve(hash.digest('hex')));
+      stream.on('error', reject);
+    });
+  }
+
+  function safeUnlink(filePath) {
+    try {
+      if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch {
+      // ignore
+    }
+  }
+
+  function findDuplicateTrack({ fileHash, originalName, sizeBytes, title, artist, durationMs }) {
+    const byHash = db
+      .prepare('SELECT id, title, artist, original_name FROM tracks WHERE file_hash = ? LIMIT 1')
+      .get(fileHash);
+    if (byHash) return { track: byHash, reason: 'Identical audio file already exists in library' };
+
+    const byNameSize = db
+      .prepare(
+        'SELECT id, title, artist, original_name FROM tracks WHERE LOWER(original_name) = LOWER(?) AND size_bytes = ? LIMIT 1'
+      )
+      .get(originalName, sizeBytes);
+    if (byNameSize) return { track: byNameSize, reason: 'File with same name and size already exists' };
+
+    const byMeta = db
+      .prepare(
+        'SELECT id, title, artist, original_name FROM tracks WHERE LOWER(TRIM(title)) = LOWER(?) AND LOWER(TRIM(artist)) = LOWER(?) AND ABS(duration_ms - ?) <= 2000 LIMIT 1'
+      )
+      .get(title.trim(), artist.trim(), durationMs);
+    if (byMeta) return { track: byMeta, reason: 'Song with matching title, artist, and duration already exists' };
+
+    return null;
+  }
+
+  const artworkStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, brandingDir || uploadsDir),
+    filename: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase() || '.png';
+      cb(null, `station-artwork-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`);
+    },
+  });
+
+  const uploadArtwork = multer({
+    storage: artworkStorage,
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    fileFilter: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (ALLOWED_IMAGE_EXTS.has(ext)) {
+        cb(null, true);
+      } else {
+        cb(new Error('Supported artwork formats: PNG, JPG, WEBP, GIF'));
       }
     },
   });
@@ -238,6 +306,52 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
     });
   });
 
+  function findLibraryDuplicateGroups(tracks) {
+    const groups = [];
+    const seenPair = new Set();
+
+    const addCluster = (items, reason) => {
+      if (items.length < 2) return;
+      const ids = items.map((t) => t.id).sort((a, b) => a - b);
+      const sig = ids.join(',');
+      if (seenPair.has(sig)) return;
+      seenPair.add(sig);
+      groups.push({
+        key: `${reason}:${sig}`,
+        reason,
+        tracks: items,
+      });
+    };
+
+    const byHash = new Map();
+    const byNameSize = new Map();
+    const byMeta = new Map();
+
+    for (const t of tracks) {
+      if (t.file_hash) {
+        const list = byHash.get(t.file_hash) || [];
+        list.push(t);
+        byHash.set(t.file_hash, list);
+      }
+      if (t.original_name && t.size_bytes > 0) {
+        const key = `${t.original_name.toLowerCase()}::${t.size_bytes}`;
+        const list = byNameSize.get(key) || [];
+        list.push(t);
+        byNameSize.set(key, list);
+      }
+      const metaKey = `${String(t.title || '').trim().toLowerCase()}::${String(t.artist || '').trim().toLowerCase()}::${Math.round((Number(t.duration_ms) || 0) / 2000)}`;
+      const mList = byMeta.get(metaKey) || [];
+      mList.push(t);
+      byMeta.set(metaKey, mList);
+    }
+
+    for (const items of byHash.values()) addCluster(items, 'Identical audio file hash');
+    for (const items of byNameSize.values()) addCluster(items, 'Same filename and file size');
+    for (const items of byMeta.values()) addCluster(items, 'Same title, artist, and duration');
+
+    return groups;
+  }
+
   // --- Track / Media Library Routes ---
   router.get('/tracks', requireAdmin, (_req, res) => {
     const tracks = db
@@ -248,12 +362,48 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
         ORDER BY t.created_at DESC, t.id DESC
       `)
       .all();
-    res.json({ tracks });
+
+    const duplicateGroups = findLibraryDuplicateGroups(tracks);
+    const dupTrackIds = new Set();
+    for (const g of duplicateGroups) {
+      for (const t of g.tracks) dupTrackIds.add(t.id);
+    }
+
+    const duplicateLogs = db
+      .prepare(`
+        SELECT dl.*, t.title AS current_existing_title, t.artist AS current_existing_artist
+        FROM duplicate_upload_logs dl
+        LEFT JOIN tracks t ON t.id = dl.existing_track_id
+        ORDER BY dl.created_at DESC, dl.id DESC
+        LIMIT 50
+      `)
+      .all();
+
+    res.json({
+      tracks: tracks.map((t) => ({ ...t, is_duplicate: dupTrackIds.has(t.id) })),
+      duplicateGroups,
+      duplicateLogs,
+    });
+  });
+
+  router.delete('/tracks/duplicates/logs', requireAdmin, (_req, res) => {
+    db.prepare('DELETE FROM duplicate_upload_logs').run();
+    res.json({ ok: true });
+  });
+
+  router.delete('/tracks/duplicates/logs/:logId', requireAdmin, (req, res) => {
+    db.prepare('DELETE FROM duplicate_upload_logs WHERE id = ?').run(Number(req.params.logId));
+    res.json({ ok: true });
   });
 
   router.post('/tracks/upload', requireAdmin, (req, res) => {
     upload.array('files', 50)(req, res, async (err) => {
       if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res
+            .status(413)
+            .json({ error: 'File exceeds the 500 MB per-file upload limit.' });
+        }
         return res.status(400).json({ error: err.message || 'Upload failed' });
       }
       const files = req.files || [];
@@ -270,12 +420,17 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
         }
       }
 
+      const isJingleFlag =
+        req.body?.isJingle === '1' || req.body?.isJingle === 'true' ? 1 : 0;
+
       const insertStmt = db.prepare(`
-        INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       const created = [];
+      const duplicates = [];
+
       for (const file of files) {
         const ext = path.extname(file.originalname).toLowerCase();
         let title = cleanTitleFromFilename(file.originalname) || 'Untitled Track';
@@ -307,6 +462,43 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
           durationMs = 180000;
         }
 
+        const fileHash = await computeFileSha256(file.path);
+        const dup = findDuplicateTrack({
+          fileHash,
+          originalName: file.originalname,
+          sizeBytes: file.size,
+          title,
+          artist,
+          durationMs,
+        });
+
+        if (dup) {
+          safeUnlink(file.path);
+          db.prepare(`
+            INSERT INTO duplicate_upload_logs (
+              file_name, title, artist, size_bytes, existing_track_id, existing_title, reason, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            file.originalname,
+            title,
+            artist,
+            file.size,
+            dup.track.id,
+            dup.track.title,
+            dup.reason,
+            Date.now()
+          );
+          duplicates.push({
+            fileName: file.originalname,
+            title,
+            artist,
+            existingTrackId: dup.track.id,
+            existingTitle: dup.track.title,
+            reason: dup.reason,
+          });
+          continue;
+        }
+
         const mimeType =
           EXT_MIME_MAP[ext] ||
           (file.mimetype && file.mimetype !== 'application/octet-stream'
@@ -322,6 +514,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
           durationMs,
           mimeType,
           file.size,
+          fileHash,
+          isJingleFlag,
           Date.now()
         );
 
@@ -329,7 +523,16 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
         created.push(row);
       }
 
-      return res.status(201).json({ tracks: created });
+      if (created.length === 0 && duplicates.length > 0) {
+        const names = duplicates.map((d) => `"${d.fileName}"`).join(', ');
+        return res.status(409).json({
+          error: `Duplicate song upload blocked: ${names} already exists in the library.`,
+          tracks: [],
+          duplicates,
+        });
+      }
+
+      return res.status(201).json({ tracks: created, duplicates });
     });
   });
 
@@ -345,10 +548,16 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       req.body?.duration_ms !== undefined && Number(req.body.duration_ms) > 0
         ? Math.round(Number(req.body.duration_ms))
         : existing.duration_ms;
+    const isJingle =
+      req.body?.is_jingle !== undefined
+        ? req.body.is_jingle
+          ? 1
+          : 0
+        : existing.is_jingle;
 
     db.prepare(
-      'UPDATE tracks SET title = ?, artist = ?, album = ?, duration_ms = ? WHERE id = ?'
-    ).run(title || existing.title, artist || 'Unknown Artist', album, durationMs, id);
+      'UPDATE tracks SET title = ?, artist = ?, album = ?, duration_ms = ?, is_jingle = ? WHERE id = ?'
+    ).run(title || existing.title, artist || 'Unknown Artist', album, durationMs, isJingle, id);
 
     const updated = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
     broadcaster.notifyAdminChange();
@@ -421,6 +630,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       playMode = 'loop',
       isFallback = false,
       isActive = true,
+      introJingleId = null,
+      jingleEveryN = 0,
       trackIds = [],
       schedules = [],
     } = req.body || {};
@@ -444,10 +655,16 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       db.prepare('UPDATE playlists SET is_fallback = 0').run();
     }
 
+    const validIntroJingle =
+      introJingleId && db.prepare('SELECT id FROM tracks WHERE id = ?').get(Number(introJingleId))
+        ? Number(introJingleId)
+        : null;
+    const safeJingleEveryN = Math.max(0, Math.floor(Number(jingleEveryN) || 0));
+
     const info = db
       .prepare(`
-        INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         String(name).trim(),
@@ -455,6 +672,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
         playMode,
         isFallback ? 1 : 0,
         isActive ? 1 : 0,
+        validIntroJingle,
+        safeJingleEveryN,
         now,
         now
       );
@@ -481,6 +700,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       playMode,
       isFallback,
       isActive,
+      introJingleId,
+      jingleEveryN,
       trackIds,
       schedules,
     } = req.body || {};
@@ -505,9 +726,21 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       db.prepare('UPDATE playlists SET is_fallback = 0 WHERE id != ?').run(id);
     }
 
+    let nextIntroJingle = existing.intro_jingle_id;
+    if (introJingleId !== undefined) {
+      nextIntroJingle =
+        introJingleId && db.prepare('SELECT id FROM tracks WHERE id = ?').get(Number(introJingleId))
+          ? Number(introJingleId)
+          : null;
+    }
+    const nextJingleEveryN =
+      jingleEveryN !== undefined
+        ? Math.max(0, Math.floor(Number(jingleEveryN) || 0))
+        : existing.jingle_every_n;
+
     db.prepare(`
       UPDATE playlists
-      SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, updated_at = ?
+      SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, updated_at = ?
       WHERE id = ?
     `).run(
       name !== undefined && String(name).trim() ? String(name).trim() : existing.name,
@@ -515,6 +748,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
       nextPlayMode,
       nextFallback,
       isActive !== undefined ? (isActive ? 1 : 0) : existing.is_active,
+      nextIntroJingle,
+      nextJingleEveryN,
       Date.now(),
       id
     );
@@ -576,7 +811,20 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
   });
 
   router.put('/station', requireAdmin, (req, res) => {
-    const { station_name, station_tagline, station_genre } = req.body || {};
+    const {
+      station_name,
+      station_tagline,
+      station_genre,
+      station_accent,
+      station_announcement,
+      default_jingle_id,
+      jingle_interval_tracks,
+      requests_enabled,
+      donation_enabled,
+      donation_title,
+      donation_description,
+      donation_link,
+    } = req.body || {};
     const upsert = db.prepare(
       'INSERT INTO station_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     );
@@ -589,8 +837,182 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir }) {
     if (station_genre !== undefined) {
       upsert.run('station_genre', String(station_genre).trim());
     }
+    if (station_accent !== undefined && VALID_ACCENTS.has(String(station_accent))) {
+      upsert.run('station_accent', String(station_accent));
+    }
+    if (station_announcement !== undefined) {
+      upsert.run('station_announcement', String(station_announcement).trim().slice(0, 240));
+    }
+    if (default_jingle_id !== undefined) {
+      const jid = Number(default_jingle_id);
+      const valid = jid && db.prepare('SELECT id FROM tracks WHERE id = ?').get(jid) ? String(jid) : '';
+      upsert.run('default_jingle_id', valid);
+    }
+    if (jingle_interval_tracks !== undefined) {
+      const val = Math.max(0, Math.floor(Number(jingle_interval_tracks) || 0));
+      upsert.run('jingle_interval_tracks', String(val));
+    }
+    if (requests_enabled !== undefined) {
+      upsert.run('requests_enabled', requests_enabled === true || requests_enabled === '1' ? '1' : '0');
+    }
+    if (donation_enabled !== undefined) {
+      upsert.run('donation_enabled', donation_enabled === true || donation_enabled === '1' ? '1' : '0');
+    }
+    if (donation_title !== undefined) {
+      upsert.run('donation_title', String(donation_title).trim().slice(0, 120));
+    }
+    if (donation_description !== undefined) {
+      upsert.run('donation_description', String(donation_description).trim().slice(0, 280));
+    }
+    if (donation_link !== undefined) {
+      upsert.run('donation_link', String(donation_link).trim().slice(0, 500));
+    }
     broadcaster.notifyAdminChange();
     res.json({ station: broadcaster.getStationSettings() });
+  });
+
+  function deleteBrandingFileForKey(settingKey) {
+    const prevRow = db
+      .prepare('SELECT value FROM station_settings WHERE key = ?')
+      .get(settingKey);
+    if (prevRow?.value && brandingDir) {
+      const oldPath = path.join(brandingDir, path.basename(prevRow.value));
+      if (fs.existsSync(oldPath)) {
+        try {
+          fs.unlinkSync(oldPath);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
+  function makeBrandingUploadHandler(fieldName, settingKey) {
+    return (req, res) => {
+      uploadArtwork.single(fieldName)(req, res, (err) => {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Image upload failed' });
+        }
+        if (!req.file) {
+          return res.status(400).json({ error: 'No image file provided' });
+        }
+        deleteBrandingFileForKey(settingKey);
+        db.prepare(
+          'INSERT INTO station_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+        ).run(settingKey, req.file.filename);
+        broadcaster.notifyAdminChange();
+        res.json({ station: broadcaster.getStationSettings() });
+      });
+    };
+  }
+
+  function makeBrandingDeleteHandler(settingKey) {
+    return (_req, res) => {
+      deleteBrandingFileForKey(settingKey);
+      db.prepare(
+        'INSERT INTO station_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      ).run(settingKey, '');
+      broadcaster.notifyAdminChange();
+      res.json({ station: broadcaster.getStationSettings() });
+    };
+  }
+
+  router.post('/station/artwork', requireAdmin, makeBrandingUploadHandler('artwork', 'station_artwork'));
+  router.delete('/station/artwork', requireAdmin, makeBrandingDeleteHandler('station_artwork'));
+
+  router.post(
+    '/station/donation-qr',
+    requireAdmin,
+    makeBrandingUploadHandler('qr', 'donation_qr_image')
+  );
+  router.delete(
+    '/station/donation-qr',
+    requireAdmin,
+    makeBrandingDeleteHandler('donation_qr_image')
+  );
+
+  // --- Listener Song Requests Management ---
+  router.get('/requests', requireAdmin, (_req, res) => {
+    const requests = db
+      .prepare(`
+        SELECT sr.*, t.title AS library_title, t.artist AS library_artist, t.duration_ms AS library_duration_ms
+        FROM song_requests sr
+        LEFT JOIN tracks t ON t.id = sr.track_id
+        ORDER BY CASE sr.status WHEN 'pending' THEN 0 WHEN 'queued' THEN 1 WHEN 'played' THEN 2 ELSE 3 END,
+                 sr.created_at DESC
+        LIMIT 100
+      `)
+      .all();
+    res.json({ requests });
+  });
+
+  router.post('/requests/:id/approve', requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Song request not found' });
+
+    const targetTrackId = req.body?.trackId ? Number(req.body.trackId) : existing.track_id;
+    if (!targetTrackId) {
+      return res.status(400).json({
+        error: 'Select a matching track from your Music Library to broadcast this request.',
+      });
+    }
+
+    const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(targetTrackId);
+    if (!track || Number(track.duration_ms) <= 0) {
+      return res.status(404).json({ error: 'Selected library track not found' });
+    }
+
+    const now = Date.now();
+    const mode = req.body?.mode === 'immediate' ? 'immediate' : 'next';
+    let playAtMs = now;
+
+    if (mode === 'next') {
+      const currentState = broadcaster.buildFullState(now);
+      let nextAvailableMs = currentState.onAir && currentState.playback
+        ? currentState.playback.trackEndsAtMs
+        : now;
+
+      const lastQueued = db
+        .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
+        .get(now);
+      if (lastQueued?.max_end && Number(lastQueued.max_end) > nextAvailableMs) {
+        nextAvailableMs = Number(lastQueued.max_end);
+      }
+      playAtMs = nextAvailableMs;
+    }
+
+    const endsAtMs = playAtMs + Number(track.duration_ms);
+    db.prepare(`
+      UPDATE song_requests
+      SET track_id = ?, requested_title = ?, requested_artist = ?, status = 'queued',
+          play_at_ms = ?, ends_at_ms = ?, updated_at = ?
+      WHERE id = ?
+    `).run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, id);
+
+    const updated = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
+    broadcaster.notifyAdminChange();
+    res.json({ request: updated });
+  });
+
+  router.post('/requests/:id/decline', requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Song request not found' });
+
+    db.prepare(
+      "UPDATE song_requests SET status = 'declined', play_at_ms = NULL, ends_at_ms = NULL, updated_at = ? WHERE id = ?"
+    ).run(Date.now(), id);
+
+    broadcaster.notifyAdminChange();
+    res.json({ ok: true });
+  });
+
+  router.delete('/requests/:id', requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    db.prepare('DELETE FROM song_requests WHERE id = ?').run(id);
+    broadcaster.notifyAdminChange();
+    res.json({ ok: true });
   });
 
   return router;

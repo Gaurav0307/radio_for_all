@@ -11,10 +11,27 @@ export function createBroadcaster(db) {
     for (const row of rows) {
       settings[row.key] = row.value;
     }
+    settings.artworkUrl = settings.station_artwork
+      ? `/api/station/artwork?v=${encodeURIComponent(settings.station_artwork)}`
+      : null;
+    if (settings.donation_qr_image) {
+      settings.donationQrUrl = `/api/station/donation-qr?v=${encodeURIComponent(settings.donation_qr_image)}`;
+    } else if (settings.donation_link) {
+      settings.donationQrUrl = `/api/station/donation-qr?text=${encodeURIComponent(settings.donation_link)}`;
+    } else {
+      settings.donationQrUrl = null;
+    }
     return settings;
   }
 
+  function settleFinishedRequests(nowMs) {
+    db.prepare(
+      "UPDATE song_requests SET status = 'played', updated_at = ? WHERE status = 'queued' AND ends_at_ms IS NOT NULL AND ends_at_ms <= ?"
+    ).run(nowMs, nowMs);
+  }
+
   function buildFullState(nowMs = Date.now()) {
+    settleFinishedRequests(nowMs);
     const state = resolveBroadcastState(db, nowMs);
     return {
       ...state,

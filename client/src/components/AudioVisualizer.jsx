@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-export default function AudioVisualizer({ audioRef, isPlaying, isOnAir }) {
+export default function AudioVisualizer({ audioRef, isPlaying, isOnAir, vizColors }) {
   const canvasRef = useRef(null);
   const analyserRef = useRef(null);
   const ctxRef = useRef(null);
@@ -94,9 +94,12 @@ export default function AudioVisualizer({ audioRef, isPlaying, isOnAir }) {
 
         const grad = ctx.createLinearGradient(0, y, 0, h);
         if (isOnAir) {
-          grad.addColorStop(0, isPlaying ? '#fbbf24' : '#78350f');
-          grad.addColorStop(0.55, isPlaying ? '#f59e0b' : '#451a03');
-          grad.addColorStop(1, isPlaying ? '#dc2626' : '#27272a');
+          const top = vizColors?.vizTop || '#fbbf24';
+          const mid = vizColors?.vizMid || '#f59e0b';
+          const bot = vizColors?.vizBot || '#dc2626';
+          grad.addColorStop(0, isPlaying ? top : '#52525b');
+          grad.addColorStop(0.55, isPlaying ? mid : '#3f3f46');
+          grad.addColorStop(1, isPlaying ? bot : '#27272a');
         } else {
           grad.addColorStop(0, '#52525b');
           grad.addColorStop(1, '#27272a');
@@ -114,7 +117,7 @@ export default function AudioVisualizer({ audioRef, isPlaying, isOnAir }) {
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, isOnAir]);
+  }, [isPlaying, isOnAir, vizColors]);
 
   return (
     <canvas

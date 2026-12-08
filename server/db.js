@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { hashPassword } from './auth.js';
 
+function ensureColumn(db, table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 export function initDatabase(dbPath) {
   const dir = path.dirname(dbPath);
   fs.mkdirSync(dir, { recursive: true });
@@ -30,6 +37,8 @@ export function initDatabase(dbPath) {
       duration_ms INTEGER NOT NULL DEFAULT 0,
       mime_type TEXT NOT NULL DEFAULT 'audio/mpeg',
       size_bytes INTEGER NOT NULL DEFAULT 0,
+      file_hash TEXT,
+      is_jingle INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
 
@@ -40,6 +49,8 @@ export function initDatabase(dbPath) {
       play_mode TEXT NOT NULL DEFAULT 'loop' CHECK (play_mode IN ('once', 'loop')),
       is_fallback INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
+      intro_jingle_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+      jingle_every_n INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
@@ -67,11 +78,51 @@ export function initDatabase(dbPath) {
 
     CREATE INDEX IF NOT EXISTS idx_schedules_pid ON schedules(playlist_id);
 
+    CREATE TABLE IF NOT EXISTS song_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      listener_name TEXT NOT NULL DEFAULT 'Anonymous Listener',
+      track_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+      requested_title TEXT NOT NULL,
+      requested_artist TEXT NOT NULL DEFAULT '',
+      dedication_note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'queued', 'played', 'declined')),
+      play_at_ms INTEGER,
+      ends_at_ms INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_song_requests_status ON song_requests(status, play_at_ms);
+
     CREATE TABLE IF NOT EXISTS station_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS duplicate_upload_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      file_name TEXT NOT NULL,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL DEFAULT '',
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      existing_track_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+      existing_title TEXT NOT NULL DEFAULT '',
+      reason TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
   `);
+
+  // Safe migrations for existing databases
+  ensureColumn(db, 'tracks', 'is_jingle', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tracks', 'file_hash', 'TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_file_hash ON tracks(file_hash);');
+  ensureColumn(
+    db,
+    'playlists',
+    'intro_jingle_id',
+    'INTEGER REFERENCES tracks(id) ON DELETE SET NULL'
+  );
+  ensureColumn(db, 'playlists', 'jingle_every_n', 'INTEGER NOT NULL DEFAULT 0');
 
   // Seed default station settings
   const insertSetting = db.prepare(
@@ -80,6 +131,20 @@ export function initDatabase(dbPath) {
   insertSetting.run('station_name', 'Radio For All');
   insertSetting.run('station_tagline', '24/7 Curated Live Broadcast');
   insertSetting.run('station_genre', 'Eclectic / Community Radio');
+  insertSetting.run('station_accent', 'amber');
+  insertSetting.run('station_artwork', '');
+  insertSetting.run('station_announcement', '');
+  insertSetting.run('default_jingle_id', '');
+  insertSetting.run('jingle_interval_tracks', '0');
+  insertSetting.run('requests_enabled', '1');
+  insertSetting.run('donation_enabled', '0');
+  insertSetting.run('donation_title', 'Support Our Station');
+  insertSetting.run(
+    'donation_description',
+    'Help keep our radio station commercial-free and broadcasting 24/7.'
+  );
+  insertSetting.run('donation_link', '');
+  insertSetting.run('donation_qr_image', '');
 
   // Seed initial admin if none exist
   const adminCount = db.prepare('SELECT COUNT(*) AS cnt FROM admins').get().cnt;

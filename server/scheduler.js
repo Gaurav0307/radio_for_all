@@ -70,12 +70,18 @@ export function loadPlaylistsWithDetails(db) {
     ORDER BY id ASC
   `);
 
+  const trackByIdStmt = db.prepare('SELECT * FROM tracks WHERE id = ?');
+
   return playlists.map((p) => {
     const tracks = tracksStmt.all(p.id);
-    const totalDurationMs = tracks.reduce(
+    const introJingle = p.intro_jingle_id ? trackByIdStmt.get(p.intro_jingle_id) || null : null;
+    const baseTracksDurationMs = tracks.reduce(
       (sum, t) => sum + Math.max(0, Number(t.duration_ms) || 0),
       0
     );
+    const introDurationMs =
+      introJingle && Number(introJingle.duration_ms) > 0 ? Number(introJingle.duration_ms) : 0;
+    const totalDurationMs = baseTracksDurationMs + (baseTracksDurationMs > 0 ? introDurationMs : 0);
     const schedules = schedulesStmt.all(p.id).map((s) => ({
       ...s,
       days_of_week: parseDaysOfWeek(s.days_of_week),
@@ -83,6 +89,7 @@ export function loadPlaylistsWithDetails(db) {
     return {
       ...p,
       tracks,
+      introJingle,
       totalDurationMs,
       schedules,
     };
@@ -140,46 +147,138 @@ function priorityRank(scheduleType) {
   return 0;
 }
 
-function resolveTrackAtElapsed(playlist, elapsedMs, nowMs) {
+function loadJingleSettings(db) {
+  const rows = db
+    .prepare(
+      "SELECT key, value FROM station_settings WHERE key IN ('default_jingle_id', 'jingle_interval_tracks')"
+    )
+    .all();
+  const map = {};
+  for (const r of rows) map[r.key] = r.value;
+  const defaultJingleId = Number(map.default_jingle_id) || 0;
+  const globalInterval = Math.max(0, Number(map.jingle_interval_tracks) || 0);
+  const defaultJingle = defaultJingleId
+    ? db.prepare('SELECT * FROM tracks WHERE id = ?').get(defaultJingleId) || null
+    : null;
+  return { defaultJingle, globalInterval };
+}
+
+function buildPlaylistCycleSequence(playlist, jingleConfig) {
   const playableTracks = playlist.tracks.filter((t) => (Number(t.duration_ms) || 0) > 0);
-  if (playableTracks.length === 0) return null;
+  if (playableTracks.length === 0) return { intro: null, cycle: [] };
 
-  const totalDurationMs = playableTracks.reduce((s, t) => s + Number(t.duration_ms), 0);
-  if (totalDurationMs <= 0) return null;
+  const intro =
+    playlist.introJingle && Number(playlist.introJingle.duration_ms) > 0
+      ? { ...playlist.introJingle, _isJingleItem: true, _jingleRole: 'Show Intro' }
+      : null;
 
-  if (playlist.play_mode === 'once' && elapsedMs >= totalDurationMs) {
+  const everyN =
+    Number(playlist.jingle_every_n) > 0
+      ? Number(playlist.jingle_every_n)
+      : jingleConfig?.globalInterval || 0;
+
+  const bumperSource =
+    (jingleConfig?.defaultJingle && Number(jingleConfig.defaultJingle.duration_ms) > 0
+      ? jingleConfig.defaultJingle
+      : null) ||
+    (playlist.introJingle && Number(playlist.introJingle.duration_ms) > 0
+      ? playlist.introJingle
+      : null);
+
+  const cycle = [];
+  for (let i = 0; i < playableTracks.length; i++) {
+    const t = playableTracks[i];
+    cycle.push({
+      ...t,
+      _isJingleItem: Boolean(t.is_jingle),
+      _jingleRole: t.is_jingle ? 'Station Jingle' : null,
+    });
+    const isLast = i === playableTracks.length - 1;
+    if (
+      everyN > 0 &&
+      bumperSource &&
+      (i + 1) % everyN === 0 &&
+      !(playlist.play_mode === 'once' && isLast)
+    ) {
+      cycle.push({
+        ...bumperSource,
+        _isJingleItem: true,
+        _jingleRole: 'Station ID',
+      });
+    }
+  }
+
+  return { intro, cycle };
+}
+
+function resolveTrackAtElapsed(playlist, elapsedMs, nowMs, jingleConfig) {
+  const { intro, cycle } = buildPlaylistCycleSequence(playlist, jingleConfig);
+  if (cycle.length === 0) return null;
+
+  const introDurationMs = intro ? Number(intro.duration_ms) : 0;
+  const cycleDurationMs = cycle.reduce((s, t) => s + Number(t.duration_ms), 0);
+  if (cycleDurationMs <= 0) return null;
+
+  const totalOnceDurationMs = introDurationMs + cycleDurationMs;
+  if (playlist.play_mode === 'once' && elapsedMs >= totalOnceDurationMs) {
     return null;
   }
 
+  if (intro && elapsedMs < introDurationMs) {
+    const remainingInTrackMs = introDurationMs - elapsedMs;
+    return {
+      track: intro,
+      trackIndex: 0,
+      totalTracks: cycle.length + 1,
+      trackOffsetMs: elapsedMs,
+      trackEndsAtMs: nowMs + remainingInTrackMs,
+      cycleNumber: 1,
+      nextTrack: cycle[0] || null,
+      totalDurationMs: totalOnceDurationMs,
+      playlistElapsedMs: elapsedMs,
+      sequence: [intro, ...cycle],
+      sequenceIndex: 0,
+      isJingle: true,
+      jingleRole: intro._jingleRole,
+    };
+  }
+
+  const bodyElapsed = Math.max(0, elapsedMs - introDurationMs);
   const effectiveElapsedMs =
-    playlist.play_mode === 'loop' ? ((elapsedMs % totalDurationMs) + totalDurationMs) % totalDurationMs : elapsedMs;
+    playlist.play_mode === 'loop'
+      ? ((bodyElapsed % cycleDurationMs) + cycleDurationMs) % cycleDurationMs
+      : bodyElapsed;
 
   let acc = 0;
-  for (let i = 0; i < playableTracks.length; i++) {
-    const track = playableTracks[i];
+  for (let i = 0; i < cycle.length; i++) {
+    const track = cycle[i];
     const dur = Number(track.duration_ms);
     if (effectiveElapsedMs < acc + dur) {
       const trackOffsetMs = effectiveElapsedMs - acc;
       const remainingInTrackMs = dur - trackOffsetMs;
       const nextTrack =
-        i + 1 < playableTracks.length
-          ? playableTracks[i + 1]
+        i + 1 < cycle.length
+          ? cycle[i + 1]
           : playlist.play_mode === 'loop'
-            ? playableTracks[0]
+            ? cycle[0]
             : null;
       return {
         track,
         trackIndex: i,
-        totalTracks: playableTracks.length,
+        totalTracks: cycle.length,
         trackOffsetMs,
         trackEndsAtMs: nowMs + remainingInTrackMs,
         cycleNumber:
           playlist.play_mode === 'loop'
-            ? Math.floor(elapsedMs / totalDurationMs) + 1
+            ? Math.floor(bodyElapsed / cycleDurationMs) + 1
             : 1,
         nextTrack,
-        totalDurationMs,
+        totalDurationMs: playlist.play_mode === 'once' ? totalOnceDurationMs : cycleDurationMs,
         playlistElapsedMs: effectiveElapsedMs,
+        sequence: cycle,
+        sequenceIndex: i,
+        isJingle: Boolean(track._isJingleItem),
+        jingleRole: track._jingleRole || null,
       };
     }
     acc += dur;
@@ -220,9 +319,100 @@ export function getNextScheduledSlotStart(playlists, nowMs, horizonHours = 48) {
 
 export function resolveBroadcastState(db, nowMs = Date.now()) {
   const playlists = loadPlaylistsWithDetails(db);
+  const jingleConfig = loadJingleSettings(db);
   const nowDate = new Date(nowMs);
   const todayStr = formatLocalDate(nowDate);
   const yesterdayStr = addDaysToDateStr(todayStr, -1);
+
+  const queuedRequests = db
+    .prepare(`
+      SELECT sr.*, t.filename, t.original_name, t.title AS track_title, t.artist AS track_artist,
+             t.album AS track_album, t.duration_ms AS track_duration_ms, t.mime_type AS track_mime_type
+      FROM song_requests sr
+      JOIN tracks t ON t.id = sr.track_id
+      WHERE sr.status = 'queued' AND sr.play_at_ms IS NOT NULL AND sr.ends_at_ms IS NOT NULL
+      ORDER BY sr.play_at_ms ASC, sr.id ASC
+    `)
+    .all();
+
+  const activeRequest = queuedRequests.find(
+    (r) => nowMs >= Number(r.play_at_ms) && nowMs < Number(r.ends_at_ms)
+  );
+  const upcomingRequests = queuedRequests.filter((r) => Number(r.play_at_ms) > nowMs);
+  const nextSlot = getNextScheduledSlotStart(playlists, nowMs, 72);
+
+  if (activeRequest) {
+    const trackOffsetMs = nowMs - Number(activeRequest.play_at_ms);
+    const endsAtMs = Number(activeRequest.ends_at_ms);
+    const transitionPoints = [endsAtMs];
+    if (nextSlot && nextSlot.startMs > nowMs) transitionPoints.push(nextSlot.startMs);
+    if (upcomingRequests[0]) transitionPoints.push(Number(upcomingRequests[0].play_at_ms));
+
+    return {
+      onAir: true,
+      serverTimeMs: nowMs,
+      serverTimeIso: new Date(nowMs).toISOString(),
+      isFallback: false,
+      isRequest: true,
+      request: {
+        id: activeRequest.id,
+        listenerName: activeRequest.listener_name,
+        dedicationNote: activeRequest.dedication_note,
+        playAtMs: Number(activeRequest.play_at_ms),
+        endsAtMs,
+      },
+      playlist: {
+        id: null,
+        name: 'Listener Song Request',
+        description: activeRequest.dedication_note
+          ? `Dedicated by ${activeRequest.listener_name}: "${activeRequest.dedication_note}"`
+          : `Requested by ${activeRequest.listener_name}`,
+        playMode: 'once',
+        isFallback: false,
+        totalDurationMs: Number(activeRequest.track_duration_ms),
+        trackCount: 1,
+      },
+      schedule: null,
+      track: {
+        id: activeRequest.track_id,
+        title: activeRequest.track_title,
+        artist: activeRequest.track_artist,
+        album: activeRequest.track_album,
+        durationMs: Number(activeRequest.track_duration_ms),
+        mimeType: activeRequest.track_mime_type,
+        streamUrl: `/api/tracks/${activeRequest.track_id}/stream`,
+        isJingle: false,
+        jingleRole: null,
+      },
+      playback: {
+        trackIndex: 0,
+        totalTracks: 1,
+        trackOffsetMs,
+        trackStartedAtMs: Number(activeRequest.play_at_ms),
+        trackEndsAtMs: endsAtMs,
+        cycleNumber: 1,
+        playlistElapsedMs: trackOffsetMs,
+      },
+      upNext: upcomingRequests.slice(0, 4).map((r) => ({
+        id: r.track_id,
+        title: r.track_title,
+        artist: r.track_artist,
+        durationMs: Number(r.track_duration_ms),
+        isRequest: true,
+        listenerName: r.listener_name,
+      })),
+      nextBroadcast: nextSlot
+        ? {
+            startMs: nextSlot.startMs,
+            playlistId: nextSlot.playlist.id,
+            playlistName: nextSlot.playlist.name,
+            playMode: nextSlot.playlist.play_mode,
+            scheduleType: nextSlot.schedule.schedule_type,
+          }
+        : null,
+      nextTransitionMs: Math.min(...transitionPoints),
+    };
+  }
 
   const activeCandidates = [];
 
@@ -237,7 +427,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
         const { startMs, endMs } = computeSlotWindow(sched, anchorDateStr, playlist);
         if (nowMs >= startMs && nowMs < endMs) {
           const elapsedMs = nowMs - startMs;
-          const resolved = resolveTrackAtElapsed(playlist, elapsedMs, nowMs);
+          const resolved = resolveTrackAtElapsed(playlist, elapsedMs, nowMs, jingleConfig);
           if (resolved) {
             activeCandidates.push({
               rank: priorityRank(sched.schedule_type),
@@ -273,7 +463,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
           ? Number(fallbackPlaylist.updated_at) || 0
           : 0;
       const elapsedMs = Math.max(0, nowMs - anchorMs);
-      const resolved = resolveTrackAtElapsed(fallbackPlaylist, elapsedMs, nowMs);
+      const resolved = resolveTrackAtElapsed(fallbackPlaylist, elapsedMs, nowMs, jingleConfig);
       if (resolved) {
         chosen = {
           rank: 0,
@@ -288,9 +478,10 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
     }
   }
 
-  const nextSlot = getNextScheduledSlotStart(playlists, nowMs, 72);
-
   if (!chosen) {
+    const transitionCandidates = [];
+    if (nextSlot) transitionCandidates.push(nextSlot.startMs);
+    if (upcomingRequests[0]) transitionCandidates.push(Number(upcomingRequests[0].play_at_ms));
     return {
       onAir: false,
       serverTimeMs: nowMs,
@@ -304,13 +495,14 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
             scheduleType: nextSlot.schedule.schedule_type,
           }
         : null,
-      nextTransitionMs: nextSlot ? nextSlot.startMs : null,
+      nextTransitionMs:
+        transitionCandidates.length > 0 ? Math.min(...transitionCandidates) : null,
     };
   }
 
   const { resolved, playlist, schedule, startMs, endMs, isFallback } = chosen;
 
-  // Next transition is whichever comes earliest: track ends, slot ends, or a higher/equal priority scheduled slot starts
+  // Next transition is whichever comes earliest: track ends, slot ends, queued request starts, or higher/equal priority scheduled slot starts
   const transitionPoints = [resolved.trackEndsAtMs];
   if (endMs && endMs > nowMs) transitionPoints.push(endMs);
   if (playlist.play_mode === 'once') {
@@ -320,18 +512,31 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
   if (nextSlot && nextSlot.startMs > nowMs) {
     transitionPoints.push(nextSlot.startMs);
   }
+  if (upcomingRequests[0]) {
+    transitionPoints.push(Number(upcomingRequests[0].play_at_ms));
+  }
   const nextTransitionMs = Math.min(...transitionPoints);
 
-  // Build upcoming queue within current playlist (up to next 5 tracks)
-  const playableTracks = playlist.tracks.filter((t) => (Number(t.duration_ms) || 0) > 0);
+  // Build upcoming queue: upcoming listener requests + next tracks in active show sequence
+  const seq = resolved.sequence || [];
   const upNext = [];
-  const maxUpNext = Math.min(5, playableTracks.length - 1);
+  for (const r of upcomingRequests.slice(0, 2)) {
+    upNext.push({
+      id: r.track_id,
+      title: r.track_title,
+      artist: r.track_artist,
+      durationMs: Number(r.track_duration_ms),
+      isRequest: true,
+      listenerName: r.listener_name,
+    });
+  }
+  const maxUpNext = Math.min(5 - upNext.length, Math.max(0, seq.length - 1));
   for (let offset = 1; offset <= maxUpNext; offset++) {
-    const idx = resolved.trackIndex + offset;
-    if (idx < playableTracks.length) {
-      upNext.push(playableTracks[idx]);
-    } else if (playlist.play_mode === 'loop') {
-      upNext.push(playableTracks[idx % playableTracks.length]);
+    const idx = resolved.sequenceIndex + offset;
+    if (idx < seq.length) {
+      upNext.push(seq[idx]);
+    } else if (playlist.play_mode === 'loop' && seq.length > 0) {
+      upNext.push(seq[idx % seq.length]);
     }
   }
 
@@ -340,6 +545,7 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
     serverTimeMs: nowMs,
     serverTimeIso: new Date(nowMs).toISOString(),
     isFallback,
+    isRequest: false,
     playlist: {
       id: playlist.id,
       name: playlist.name,
@@ -369,6 +575,8 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
       durationMs: Number(resolved.track.duration_ms),
       mimeType: resolved.track.mime_type,
       streamUrl: `/api/tracks/${resolved.track.id}/stream`,
+      isJingle: Boolean(resolved.isJingle),
+      jingleRole: resolved.jingleRole || null,
     },
     playback: {
       trackIndex: resolved.trackIndex,
@@ -384,6 +592,10 @@ export function resolveBroadcastState(db, nowMs = Date.now()) {
       title: t.title,
       artist: t.artist,
       durationMs: Number(t.duration_ms),
+      isJingle: Boolean(t._isJingleItem),
+      jingleRole: t._jingleRole || null,
+      isRequest: Boolean(t.isRequest),
+      listenerName: t.listenerName || null,
     })),
     nextBroadcast: nextSlot
       ? {

@@ -21,8 +21,16 @@ import {
   Play,
   Square,
   Sliders,
+  HeartHandshake,
+  Megaphone,
+  Image as ImageIcon,
+  XCircle,
+  QrCode,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import PlaylistEditorModal from './PlaylistEditorModal.jsx';
+import { ACCENT_THEMES } from '../utils/theme.js';
 import {
   describeSchedule,
   formatBytes,
@@ -48,20 +56,44 @@ export default function AdminView({ onBackToRadio }) {
     station_name: 'Radio For All',
     station_tagline: '',
     station_genre: '',
+    station_accent: 'amber',
+    station_announcement: '',
+    default_jingle_id: '',
+    jingle_interval_tracks: '0',
+    requests_enabled: '1',
+    artworkUrl: null,
+    donation_enabled: '0',
+    donation_title: 'Support Our Station',
+    donation_description: '',
+    donation_link: '',
+    donationQrUrl: null,
   });
   const [upcoming, setUpcoming] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [requestTrackMap, setRequestTrackMap] = useState({});
+  const [requestError, setRequestError] = useState('');
 
   const [editorPlaylist, setEditorPlaylist] = useState(null);
   const [showEditor, setShowEditor] = useState(false);
 
   // Media library states
   const [trackSearch, setTrackSearch] = useState('');
+  const [trackFilter, setTrackFilter] = useState('all');
+  const [duplicateGroups, setDuplicateGroups] = useState([]);
+  const [duplicateLogs, setDuplicateLogs] = useState([]);
   const [editingTrackId, setEditingTrackId] = useState(null);
   const [editTrackForm, setEditTrackForm] = useState({ title: '', artist: '', album: '' });
   const [previewTrackId, setPreviewTrackId] = useState(null);
   const previewAudioRef = useRef(null);
   const libraryUploadRef = useRef(null);
+  const jingleUploadRef = useRef(null);
+  const artworkUploadRef = useRef(null);
+  const donationQrUploadRef = useRef(null);
   const [libraryUploading, setLibraryUploading] = useState(false);
+  const [libraryError, setLibraryError] = useState('');
+  const [libraryNotice, setLibraryNotice] = useState('');
+  const [artworkUploading, setArtworkUploading] = useState(false);
+  const [donationQrUploading, setDonationQrUploading] = useState(false);
 
   // Simulator states
   const [simDate, setSimDate] = useState(getTodayDateInputValue());
@@ -80,12 +112,13 @@ export default function AdminView({ onBackToRadio }) {
 
   const loadAdminData = useCallback(async () => {
     try {
-      const [plRes, trRes, stRes, liveRes, schRes] = await Promise.all([
+      const [plRes, trRes, stRes, liveRes, schRes, reqRes] = await Promise.all([
         fetch('/api/admin/playlists'),
         fetch('/api/admin/tracks'),
         fetch('/api/admin/station'),
         fetch('/api/radio/state'),
         fetch('/api/radio/schedule?days=7'),
+        fetch('/api/admin/requests'),
       ]);
 
       if (plRes.ok) {
@@ -96,6 +129,8 @@ export default function AdminView({ onBackToRadio }) {
       if (trRes.ok) {
         const d = await trRes.json();
         setTracks(d.tracks || []);
+        setDuplicateGroups(d.duplicateGroups || []);
+        setDuplicateLogs(d.duplicateLogs || []);
       }
       if (stRes.ok) {
         const d = await stRes.json();
@@ -107,6 +142,10 @@ export default function AdminView({ onBackToRadio }) {
       if (schRes.ok) {
         const d = await schRes.json();
         setUpcoming(d.occurrences || []);
+      }
+      if (reqRes.ok) {
+        const d = await reqRes.json();
+        setRequests(d.requests || []);
       }
     } catch {
       // ignore transient errors
@@ -178,10 +217,22 @@ export default function AdminView({ onBackToRadio }) {
     loadAdminData();
   };
 
-  const handleBulkLibraryUpload = async (fileList) => {
+  const handleBulkLibraryUpload = async (fileList, asJingle = false) => {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
+
+    const maxBytes = 500 * 1024 * 1024;
+    const oversized = files.find((f) => f.size > maxBytes);
+    if (oversized) {
+      setLibraryError(`"${oversized.name}" exceeds the 500 MB per-file upload limit.`);
+      if (libraryUploadRef.current) libraryUploadRef.current.value = '';
+      if (jingleUploadRef.current) jingleUploadRef.current.value = '';
+      return;
+    }
+
     setLibraryUploading(true);
+    setLibraryError('');
+    setLibraryNotice('');
     try {
       const durations = {};
       await Promise.all(
@@ -192,15 +243,160 @@ export default function AdminView({ onBackToRadio }) {
       );
       const fd = new FormData();
       fd.append('durations', JSON.stringify(durations));
+      if (asJingle) fd.append('isJingle', '1');
       for (const f of files) fd.append('files', f);
       const res = await fetch('/api/admin/tracks/upload', { method: 'POST', body: fd });
-      if (res.ok) {
+      const data = await res.json();
+      if (!res.ok) {
+        setLibraryError(data.error || 'Upload failed.');
         loadAdminData();
+        return;
       }
+      const added = data.tracks?.length || 0;
+      const dups = data.duplicates || [];
+      if (added > 0) {
+        setLibraryNotice(`Uploaded ${added} new audio file(s).`);
+        setTimeout(() => setLibraryNotice(''), 4000);
+      }
+      if (dups.length > 0) {
+        const dupNames = dups.map((d) => `"${d.fileName}"`).join(', ');
+        setLibraryError(`Duplicate song upload blocked: ${dupNames} already exists in library.`);
+      }
+      loadAdminData();
+    } catch (err) {
+      setLibraryError(err.message || 'Upload failed.');
     } finally {
       setLibraryUploading(false);
       if (libraryUploadRef.current) libraryUploadRef.current.value = '';
+      if (jingleUploadRef.current) jingleUploadRef.current.value = '';
     }
+  };
+
+  const handleToggleTrackJingle = async (track) => {
+    await fetch(`/api/admin/tracks/${track.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_jingle: !track.is_jingle }),
+    });
+    loadAdminData();
+  };
+
+  const handleClearDuplicateLogs = async () => {
+    await fetch('/api/admin/tracks/duplicates/logs', { method: 'DELETE' });
+    loadAdminData();
+  };
+
+  const handleDismissDuplicateLog = async (logId) => {
+    await fetch(`/api/admin/tracks/duplicates/logs/${logId}`, { method: 'DELETE' });
+    loadAdminData();
+  };
+
+  const handleArtworkUpload = async (file) => {
+    if (!file) return;
+    setArtworkUploading(true);
+    setStationNotice('');
+    try {
+      const fd = new FormData();
+      fd.append('artwork', file);
+      const res = await fetch('/api/admin/station/artwork', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok && data.station) {
+        setStation(data.station);
+        setStationNotice('Station artwork updated.');
+        setTimeout(() => setStationNotice(''), 3000);
+      }
+    } finally {
+      setArtworkUploading(false);
+      if (artworkUploadRef.current) artworkUploadRef.current.value = '';
+    }
+  };
+
+  const handleRemoveArtwork = async () => {
+    const res = await fetch('/api/admin/station/artwork', { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.station) {
+      setStation(data.station);
+      setStationNotice('Station artwork removed.');
+      setTimeout(() => setStationNotice(''), 3000);
+    }
+  };
+
+  const handleDonationQrUpload = async (file) => {
+    if (!file) return;
+    setDonationQrUploading(true);
+    setStationNotice('');
+    try {
+      const fd = new FormData();
+      fd.append('qr', file);
+      const res = await fetch('/api/admin/station/donation-qr', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok && data.station) {
+        setStation(data.station);
+        setStationNotice('Donation QR image uploaded.');
+        setTimeout(() => setStationNotice(''), 3000);
+      }
+    } finally {
+      setDonationQrUploading(false);
+      if (donationQrUploadRef.current) donationQrUploadRef.current.value = '';
+    }
+  };
+
+  const handleRemoveDonationQr = async () => {
+    const res = await fetch('/api/admin/station/donation-qr', { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.station) {
+      setStation(data.station);
+      setStationNotice('Uploaded donation QR image removed.');
+      setTimeout(() => setStationNotice(''), 3000);
+    }
+  };
+
+  const handleToggleStationFlag = async (key, nextVal) => {
+    const value = nextVal ? '1' : '0';
+    setStation((s) => ({ ...s, [key]: value }));
+    const res = await fetch('/api/admin/station', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [key]: value }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.station) setStation(data.station);
+      setStationNotice('Website visibility updated.');
+      setTimeout(() => setStationNotice(''), 2500);
+    }
+  };
+
+  const handleApproveRequest = async (reqItem, mode = 'next') => {
+    setRequestError('');
+    const chosenTrackId = requestTrackMap[reqItem.id] || reqItem.track_id;
+    const res = await fetch(`/api/admin/requests/${reqItem.id}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackId: chosenTrackId, mode }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setRequestError(data.error || 'Could not approve request');
+      return;
+    }
+    loadAdminData();
+  };
+
+  const handleDeclineRequest = async (reqId) => {
+    await fetch(`/api/admin/requests/${reqId}/decline`, { method: 'POST' });
+    loadAdminData();
+  };
+
+  const handleDeleteRequest = async (reqId) => {
+    await fetch(`/api/admin/requests/${reqId}`, { method: 'DELETE' });
+    loadAdminData();
   };
 
   const handleSaveTrackEdit = async (trackId) => {
@@ -363,7 +559,16 @@ export default function AdminView({ onBackToRadio }) {
     );
   }
 
+  const matchedExistingIds = new Set(
+    duplicateLogs.map((l) => l.existing_track_id).filter(Boolean)
+  );
+
   const filteredTracks = tracks.filter((t) => {
+    if (trackFilter === 'music' && t.is_jingle) return false;
+    if (trackFilter === 'jingles' && !t.is_jingle) return false;
+    if (trackFilter === 'duplicates' && !t.is_duplicate && !matchedExistingIds.has(t.id)) {
+      return false;
+    }
     if (!trackSearch.trim()) return true;
     const q = trackSearch.toLowerCase();
     return (
@@ -372,6 +577,8 @@ export default function AdminView({ onBackToRadio }) {
       t.original_name.toLowerCase().includes(q)
     );
   });
+
+  const duplicateCountTotal = duplicateGroups.length + duplicateLogs.length;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
@@ -439,9 +646,14 @@ export default function AdminView({ onBackToRadio }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
           {[
             { id: 'playlists', label: 'Playlists & Schedules', icon: Radio },
-            { id: 'library', label: `Music Library (${tracks.length})`, icon: Music },
+            { id: 'library', label: `Music & Jingles (${tracks.length})`, icon: Music },
+            {
+              id: 'requests',
+              label: `Song Requests (${requests.filter((r) => r.status === 'pending').length})`,
+              icon: HeartHandshake,
+            },
             { id: 'simulator', label: 'Schedule Preview & Simulator', icon: Calendar },
-            { id: 'settings', label: 'Station Settings', icon: Settings },
+            { id: 'settings', label: 'Branding & Settings', icon: Settings },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -634,6 +846,15 @@ export default function AdminView({ onBackToRadio }) {
                             24/7 Fallback
                           </span>
                         )}
+
+                        {(pl.intro_jingle_id || pl.jingle_every_n > 0) && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-purple-300">
+                            <Megaphone className="w-3 h-3" />
+                            {pl.intro_jingle_id ? 'Intro Jingle' : ''}
+                            {pl.intro_jingle_id && pl.jingle_every_n > 0 ? ' + ' : ''}
+                            {pl.jingle_every_n > 0 ? `ID every ${pl.jingle_every_n}` : ''}
+                          </span>
+                        )}
                       </div>
 
                       {/* Schedule Slots Summary */}
@@ -676,19 +897,27 @@ export default function AdminView({ onBackToRadio }) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-white">Station Music Library</h2>
+                <h2 className="text-xl font-bold text-white">Station Music & Jingles Library</h2>
                 <p className="text-sm text-zinc-400">
-                  Upload local music files once and reuse them across any scheduled playlists.
+                  Upload local music files or jingles (up to 500 MB per file; duplicate songs are blocked).
                 </p>
               </div>
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={libraryUploadRef}
                   type="file"
                   accept="audio/*"
                   multiple
                   className="hidden"
-                  onChange={(e) => handleBulkLibraryUpload(e.target.files)}
+                  onChange={(e) => handleBulkLibraryUpload(e.target.files, false)}
+                />
+                <input
+                  ref={jingleUploadRef}
+                  type="file"
+                  accept="audio/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleBulkLibraryUpload(e.target.files, true)}
                 />
                 <button
                   onClick={() => libraryUploadRef.current?.click()}
@@ -696,21 +925,206 @@ export default function AdminView({ onBackToRadio }) {
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm transition cursor-pointer disabled:opacity-50"
                 >
                   <Upload className="w-4 h-4" />
-                  {libraryUploading ? 'Uploading...' : 'Upload Local Audio Files'}
+                  {libraryUploading ? 'Uploading...' : 'Upload Music Files'}
+                </button>
+                <button
+                  onClick={() => jingleUploadRef.current?.click()}
+                  disabled={libraryUploading}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 font-semibold text-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  <Megaphone className="w-4 h-4" />
+                  Upload Jingle / Announcement
                 </button>
               </div>
             </div>
 
-            <div className="relative max-w-md">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={trackSearch}
-                onChange={(e) => setTrackSearch(e.target.value)}
-                placeholder="Search by title, artist, or filename..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-amber-500"
-              />
+            {libraryError && (
+              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-300">
+                {libraryError}
+              </div>
+            )}
+            {libraryNotice && (
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300">
+                {libraryNotice}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[240px] max-w-md">
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={trackSearch}
+                  onChange={(e) => setTrackSearch(e.target.value)}
+                  placeholder="Search by title, artist, or filename..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                {[
+                  { id: 'all', label: `All (${tracks.length})` },
+                  {
+                    id: 'music',
+                    label: `Music (${tracks.filter((t) => !t.is_jingle).length})`,
+                  },
+                  {
+                    id: 'jingles',
+                    label: `Jingles (${tracks.filter((t) => Boolean(t.is_jingle)).length})`,
+                  },
+                  {
+                    id: 'duplicates',
+                    label: `Duplicate Files (${duplicateCountTotal})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setTrackFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                      trackFilter === f.id
+                        ? f.id === 'duplicates'
+                          ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                          : 'bg-amber-500 text-zinc-950 font-semibold'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {/* Duplicate Files Panel */}
+            {(duplicateLogs.length > 0 || duplicateGroups.length > 0 || trackFilter === 'duplicates') && (
+              <div className="rounded-2xl bg-zinc-900/80 border border-amber-500/30 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Duplicate Files Monitor ({duplicateCountTotal})</span>
+                  </div>
+                  {duplicateLogs.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearDuplicateLogs}
+                      className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 cursor-pointer"
+                    >
+                      Clear Blocked Log
+                    </button>
+                  )}
+                </div>
+
+                {duplicateLogs.length === 0 && duplicateGroups.length === 0 ? (
+                  <p className="text-xs text-zinc-400">
+                    No duplicate files detected in your library or blocked upload history.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {duplicateLogs.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                          Blocked Duplicate Upload Attempts ({duplicateLogs.length})
+                        </div>
+                        <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                          {duplicateLogs.map((log) => (
+                            <div
+                              key={log.id}
+                              className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-semibold text-red-300 truncate">
+                                    {log.file_name}
+                                  </span>
+                                  <span className="text-[11px] text-zinc-500">
+                                    ({formatBytes(log.size_bytes)})
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/15 border border-red-500/30 text-red-300">
+                                    Blocked Duplicate
+                                  </span>
+                                </div>
+                                <div className="text-xs text-zinc-400">
+                                  {log.reason} • Matches:{' '}
+                                  <strong className="text-zinc-200">
+                                    {log.current_existing_title || log.existing_title || log.title}
+                                  </strong>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-[11px] text-zinc-500">
+                                  {new Date(log.created_at).toLocaleTimeString()}
+                                </span>
+                                {(log.current_existing_title || log.existing_title) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setTrackFilter('all');
+                                      setTrackSearch(log.current_existing_title || log.existing_title);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-amber-300 cursor-pointer"
+                                  >
+                                    Find Existing
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDismissDuplicateLog(log.id)}
+                                  className="p-1 rounded-lg text-zinc-500 hover:text-red-400 cursor-pointer"
+                                  title="Dismiss"
+                                >
+                                  <XCircle className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {duplicateGroups.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                          Existing Duplicate Tracks Found in Library ({duplicateGroups.length} group(s))
+                        </div>
+                        <div className="space-y-2">
+                          {duplicateGroups.map((grp) => (
+                            <div
+                              key={grp.key}
+                              className="p-3 rounded-xl bg-zinc-950 border border-amber-500/30 space-y-2"
+                            >
+                              <div className="text-xs font-medium text-amber-300">
+                                {grp.reason} ({grp.tracks.length} files)
+                              </div>
+                              <div className="divide-y divide-zinc-800/70">
+                                {grp.tracks.map((gt) => (
+                                  <div
+                                    key={gt.id}
+                                    className="py-1.5 flex items-center justify-between gap-3 text-xs"
+                                  >
+                                    <div className="min-w-0 truncate">
+                                      <span className="text-zinc-200 font-medium">{gt.title}</span>
+                                      <span className="text-zinc-500"> — {gt.original_name} ({formatBytes(gt.size_bytes)})</span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteTrack(gt)}
+                                      className="px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-300 text-[11px] cursor-pointer shrink-0"
+                                    >
+                                      Delete Copy
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 overflow-hidden">
               {filteredTracks.length === 0 ? (
@@ -779,8 +1193,25 @@ export default function AdminView({ onBackToRadio }) {
                             </div>
                           ) : (
                             <div className="min-w-0">
-                              <div className="text-sm font-medium text-white truncate">
-                                {t.title}
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-white truncate">
+                                  {t.title}
+                                </span>
+                                {Boolean(t.is_jingle) && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                                    Jingle / ID
+                                  </span>
+                                )}
+                                {t.is_duplicate && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/15 border border-red-500/30 text-red-300">
+                                    Duplicate Copy
+                                  </span>
+                                )}
+                                {!t.is_duplicate && matchedExistingIds.has(t.id) && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                                    Duplicate Upload Blocked
+                                  </span>
+                                )}
                               </div>
                               <div className="text-xs text-zinc-400 truncate">
                                 {t.artist}
@@ -791,16 +1222,24 @@ export default function AdminView({ onBackToRadio }) {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-4 text-xs text-zinc-400 shrink-0">
+                        <div className="flex items-center gap-3 text-xs text-zinc-400 shrink-0">
                           <span className="font-mono-tech">
                             {formatDurationMs(t.duration_ms)}
                           </span>
                           <span className="hidden sm:inline text-zinc-500">
                             {formatBytes(t.size_bytes)}
                           </span>
-                          <span className="hidden md:inline px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-zinc-400">
-                            {t.playlist_count || 0} playlists
-                          </span>
+                          <button
+                            onClick={() => handleToggleTrackJingle(t)}
+                            className={`px-2 py-1 rounded-lg border text-[11px] transition cursor-pointer ${
+                              t.is_jingle
+                                ? 'bg-purple-500/15 border-purple-500/40 text-purple-300'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                            }`}
+                            title="Mark or unmark as Station Jingle / Announcement"
+                          >
+                            {t.is_jingle ? 'Jingle' : 'Mark Jingle'}
+                          </button>
                           <button
                             onClick={() => {
                               setEditingTrackId(t.id);
@@ -829,6 +1268,133 @@ export default function AdminView({ onBackToRadio }) {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* TAB 2b: LISTENER SONG REQUESTS */}
+        {activeTab === 'requests' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">Listener Song Requests</h2>
+                <p className="text-sm text-zinc-400">
+                  Review song requests & dedications submitted by listeners and queue them into the live broadcast.
+                </p>
+              </div>
+              <span className="text-xs text-zinc-400">
+                {requests.filter((r) => r.status === 'pending').length} pending •{' '}
+                {requests.filter((r) => r.status === 'queued').length} queued
+              </span>
+            </div>
+
+            {requestError && (
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-300">
+                {requestError}
+              </div>
+            )}
+
+            {requests.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center space-y-2">
+                <HeartHandshake className="w-9 h-9 text-zinc-600 mx-auto" />
+                <div className="text-base font-semibold text-zinc-200">No listener requests yet</div>
+                <p className="text-xs text-zinc-400">
+                  Listeners can request tracks directly from the public radio page.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {requests.map((r) => (
+                  <div
+                    key={r.id}
+                    className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-white">
+                          {r.requested_title}
+                        </span>
+                        {r.requested_artist && (
+                          <span className="text-xs text-zinc-400">— {r.requested_artist}</span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            r.status === 'pending'
+                              ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                              : r.status === 'queued'
+                                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                : r.status === 'played'
+                                  ? 'bg-zinc-800 text-zinc-400'
+                                  : 'bg-red-500/15 text-red-300'
+                          }`}
+                        >
+                          {r.status}
+                        </span>
+                      </div>
+                      <div className="text-xs text-zinc-400">
+                        Requested by <strong className="text-zinc-200">{r.listener_name}</strong>
+                        {r.dedication_note ? ` • Dedication: "${r.dedication_note}"` : ''}
+                      </div>
+                      {r.status === 'queued' && r.play_at_ms && (
+                        <div className="text-[11px] text-emerald-400 font-mono-tech">
+                          Scheduled to air at {new Date(r.play_at_ms).toLocaleTimeString()}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {r.status === 'pending' && (
+                        <>
+                          {!r.track_id && (
+                            <select
+                              value={requestTrackMap[r.id] || ''}
+                              onChange={(e) =>
+                                setRequestTrackMap((m) => ({ ...m, [r.id]: e.target.value }))
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-white max-w-[200px]"
+                            >
+                              <option value="">Match library track...</option>
+                              {tracks
+                                .filter((t) => !t.is_jingle)
+                                .map((t) => (
+                                  <option key={t.id} value={t.id}>
+                                    {t.title} — {t.artist}
+                                  </option>
+                                ))}
+                            </select>
+                          )}
+                          <button
+                            onClick={() => handleApproveRequest(r, 'next')}
+                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs cursor-pointer"
+                          >
+                            Queue Next
+                          </button>
+                          <button
+                            onClick={() => handleApproveRequest(r, 'immediate')}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs cursor-pointer"
+                          >
+                            Play Now
+                          </button>
+                          <button
+                            onClick={() => handleDeclineRequest(r.id)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                            title="Decline request"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => handleDeleteRequest(r.id)}
+                        className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        title="Delete request"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -952,30 +1518,91 @@ export default function AdminView({ onBackToRadio }) {
           </div>
         )}
 
-        {/* TAB 4: STATION SETTINGS */}
+        {/* TAB 4: STATION SETTINGS & BRANDING */}
         {activeTab === 'settings' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <form
               onSubmit={handleSaveStation}
-              className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-4"
+              className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-5"
             >
-              <h2 className="text-lg font-bold text-white">Station Identity</h2>
+              <h2 className="text-lg font-bold text-white">Station Branding, Jingles & Broadcast</h2>
               {stationNotice && (
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
                   {stationNotice}
                 </div>
               )}
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Station Name</label>
-                <input
-                  type="text"
-                  value={station.station_name || ''}
-                  onChange={(e) =>
-                    setStation((s) => ({ ...s, station_name: e.target.value }))
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-                />
+
+              {/* Cover Artwork Upload */}
+              <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center gap-4">
+                <div className="w-16 h-16 rounded-xl bg-zinc-900 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+                  {station.artworkUrl ? (
+                    <img
+                      src={station.artworkUrl}
+                      alt="Station Artwork"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon className="w-6 h-6 text-zinc-600" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="text-xs font-semibold text-zinc-200">
+                    Station Logo / Cover Artwork
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={artworkUploadRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => handleArtworkUpload(e.target.files?.[0])}
+                    />
+                    <button
+                      type="button"
+                      disabled={artworkUploading}
+                      onClick={() => artworkUploadRef.current?.click()}
+                      className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-white font-medium cursor-pointer"
+                    >
+                      {artworkUploading ? 'Uploading...' : 'Upload Image'}
+                    </button>
+                    {station.artworkUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveArtwork}
+                        className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs text-red-300 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Station Name</label>
+                  <input
+                    type="text"
+                    value={station.station_name || ''}
+                    onChange={(e) =>
+                      setStation((s) => ({ ...s, station_name: e.target.value }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Genre / Format</label>
+                  <input
+                    type="text"
+                    value={station.station_genre || ''}
+                    onChange={(e) =>
+                      setStation((s) => ({ ...s, station_genre: e.target.value }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Tagline</label>
                 <input
@@ -984,26 +1611,274 @@ export default function AdminView({ onBackToRadio }) {
                   onChange={(e) =>
                     setStation((s) => ({ ...s, station_tagline: e.target.value }))
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
                 />
               </div>
+
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Genre / Format</label>
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  Station Theme Color
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {Object.values(ACCENT_THEMES).map((t) => {
+                    const active = (station.station_accent || 'amber') === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() =>
+                          setStation((s) => ({ ...s, station_accent: t.id }))
+                        }
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition ${
+                          active
+                            ? 'bg-zinc-800 border-white text-white font-semibold'
+                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                        }`}
+                      >
+                        <span className={`w-3 h-3 rounded-full ${t.swatch}`} />
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">
+                  Live Listener Announcement Banner (Optional)
+                </label>
                 <input
                   type="text"
-                  value={station.station_genre || ''}
+                  value={station.station_announcement || ''}
                   onChange={(e) =>
-                    setStation((s) => ({ ...s, station_genre: e.target.value }))
+                    setStation((s) => ({ ...s, station_announcement: e.target.value }))
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  placeholder="e.g., Special Weekend Mix tonight at 8 PM!"
+                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
                 />
               </div>
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm cursor-pointer"
-              >
-                Save Station Details
-              </button>
+
+              <div className="pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    Default Station ID / Jingle
+                  </label>
+                  <select
+                    value={station.default_jingle_id || ''}
+                    onChange={(e) =>
+                      setStation((s) => ({ ...s, default_jingle_id: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
+                  >
+                    <option value="">None</option>
+                    {tracks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.is_jingle ? '[Jingle] ' : ''}
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    Auto-Play Jingle Every N Songs
+                  </label>
+                  <select
+                    value={station.jingle_interval_tracks || '0'}
+                    onChange={(e) =>
+                      setStation((s) => ({ ...s, jingle_interval_tracks: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
+                  >
+                    <option value="0">Disabled</option>
+                    <option value="2">Every 2 songs</option>
+                    <option value="3">Every 3 songs</option>
+                    <option value="5">Every 5 songs</option>
+                    <option value="8">Every 8 songs</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Website Sections Visibility */}
+              <div className="pt-2 border-t border-zinc-800 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Public Website Sections (Show / Hide)
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-medium text-white">Song Request Section</div>
+                    <div className="text-xs text-zinc-400">
+                      Show or hide the listener song request & dedication box on the radio page.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleStationFlag(
+                        'requests_enabled',
+                        station.requests_enabled === '0'
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer shrink-0 ${
+                      station.requests_enabled !== '0'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                    }`}
+                  >
+                    {station.requests_enabled !== '0' ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        Shown
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        Hidden
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-medium text-white">Donation QR Section</div>
+                    <div className="text-xs text-zinc-400">
+                      Show or hide the listener donation & QR code section on the radio page.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleStationFlag(
+                        'donation_enabled',
+                        station.donation_enabled !== '1'
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer shrink-0 ${
+                      station.donation_enabled === '1'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                    }`}
+                  >
+                    {station.donation_enabled === '1' ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        Shown
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        Hidden
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Donation QR Code Settings */}
+              <div className="pt-2 border-t border-zinc-800 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <QrCode className="w-4 h-4 text-amber-400" />
+                  Donation QR Code Configuration
+                </div>
+
+                <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center gap-4">
+                  <div className="w-20 h-20 rounded-xl bg-white border border-zinc-700 overflow-hidden flex items-center justify-center shrink-0 p-1">
+                    {station.donationQrUrl ? (
+                      <img
+                        src={station.donationQrUrl}
+                        alt="Donation QR Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <QrCode className="w-8 h-8 text-zinc-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="text-xs font-semibold text-zinc-200">
+                      Upload Custom Donation QR Image (or enter a link below)
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={donationQrUploadRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={(e) => handleDonationQrUpload(e.target.files?.[0])}
+                      />
+                      <button
+                        type="button"
+                        disabled={donationQrUploading}
+                        onClick={() => donationQrUploadRef.current?.click()}
+                        className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-white font-medium cursor-pointer"
+                      >
+                        {donationQrUploading ? 'Uploading...' : 'Upload QR Image'}
+                      </button>
+                      {station.donation_qr_image && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveDonationQr}
+                          className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs text-red-300 cursor-pointer"
+                        >
+                          Remove Uploaded QR
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    Donation Link / UPI URL (auto-generates a QR code if no QR image uploaded)
+                  </label>
+                  <input
+                    type="text"
+                    value={station.donation_link || ''}
+                    onChange={(e) =>
+                      setStation((s) => ({ ...s, donation_link: e.target.value }))
+                    }
+                    placeholder="https://buymeacoffee.com/yourstation or upi://pay?pa=..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Donation Heading</label>
+                    <input
+                      type="text"
+                      value={station.donation_title || ''}
+                      onChange={(e) =>
+                        setStation((s) => ({ ...s, donation_title: e.target.value }))
+                      }
+                      placeholder="Support Our Station"
+                      className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Donation Message</label>
+                    <input
+                      type="text"
+                      value={station.donation_description || ''}
+                      onChange={(e) =>
+                        setStation((s) => ({ ...s, donation_description: e.target.value }))
+                      }
+                      placeholder="Help keep our radio 24/7 & ad-free!"
+                      className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm cursor-pointer"
+                >
+                  Save Branding & Settings
+                </button>
+              </div>
             </form>
 
             <form

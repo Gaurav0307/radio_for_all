@@ -1,9 +1,18 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import QRCode from 'qrcode';
 import { getUpcomingScheduleOccurrences } from '../scheduler.js';
 
-export function createPublicRouter({ db, broadcaster, uploadsDir }) {
+const IMAGE_MIME_MAP = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
+
+export function createPublicRouter({ db, broadcaster, uploadsDir, brandingDir }) {
   const router = express.Router();
 
   router.get('/radio/state', (_req, res) => {
@@ -22,6 +31,145 @@ export function createPublicRouter({ db, broadcaster, uploadsDir }) {
       serverTimeMs: Date.now(),
       occurrences,
     });
+  });
+
+  function serveBrandingFile(settingKey, res) {
+    const row = db
+      .prepare('SELECT value FROM station_settings WHERE key = ?')
+      .get(settingKey);
+    if (!row?.value || !brandingDir) return false;
+    const safeName = path.basename(row.value);
+    const filePath = path.join(brandingDir, safeName);
+    if (!fs.existsSync(filePath)) return false;
+    const ext = path.extname(safeName).toLowerCase();
+    res.setHeader('Content-Type', IMAGE_MIME_MAP[ext] || 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    fs.createReadStream(filePath).pipe(res);
+    return true;
+  }
+
+  router.get('/station/artwork', (_req, res) => {
+    if (!serveBrandingFile('station_artwork', res)) {
+      return res.status(404).json({ error: 'No custom station artwork' });
+    }
+  });
+
+  router.get('/station/donation-qr', async (_req, res) => {
+    if (serveBrandingFile('donation_qr_image', res)) {
+      return;
+    }
+    const linkRow = db
+      .prepare("SELECT value FROM station_settings WHERE key = 'donation_link'")
+      .get();
+    if (!linkRow?.value) {
+      return res.status(404).json({ error: 'No donation QR configured' });
+    }
+    try {
+      const svg = await QRCode.toString(linkRow.value, {
+        type: 'svg',
+        width: 280,
+        margin: 2,
+        color: { dark: '#09090b', light: '#ffffff' },
+      });
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(svg);
+    } catch {
+      res.status(500).json({ error: 'Failed to generate QR code' });
+    }
+  });
+
+  router.get('/radio/catalog', (_req, res) => {
+    const enabledRow = db
+      .prepare("SELECT value FROM station_settings WHERE key = 'requests_enabled'")
+      .get();
+    if (enabledRow?.value === '0') {
+      return res.json({ enabled: false, tracks: [] });
+    }
+    const tracks = db
+      .prepare(
+        'SELECT id, title, artist, album, duration_ms FROM tracks WHERE is_jingle = 0 ORDER BY title ASC'
+      )
+      .all();
+    res.json({ enabled: true, tracks });
+  });
+
+  router.get('/radio/requests', (_req, res) => {
+    const requests = db
+      .prepare(`
+        SELECT id, listener_name, track_id, requested_title, requested_artist,
+               dedication_note, status, play_at_ms, ends_at_ms, created_at
+        FROM song_requests
+        WHERE status IN ('pending', 'queued', 'played')
+        ORDER BY CASE status WHEN 'queued' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
+                 COALESCE(play_at_ms, created_at) ASC,
+                 id DESC
+        LIMIT 25
+      `)
+      .all();
+    res.json({ requests });
+  });
+
+  router.post('/radio/requests', (req, res) => {
+    const enabledRow = db
+      .prepare("SELECT value FROM station_settings WHERE key = 'requests_enabled'")
+      .get();
+    if (enabledRow?.value === '0') {
+      return res.status(403).json({ error: 'Song requests are currently paused by the admin.' });
+    }
+
+    const { listenerName, trackId, requestedTitle, requestedArtist, dedicationNote } =
+      req.body || {};
+
+    let resolvedTrack = null;
+    if (trackId !== undefined && trackId !== null && trackId !== '') {
+      resolvedTrack = db
+        .prepare('SELECT id, title, artist FROM tracks WHERE id = ? AND is_jingle = 0')
+        .get(Number(trackId));
+      if (!resolvedTrack) {
+        return res.status(404).json({ error: 'Selected track not found in station library' });
+      }
+    }
+
+    const title = resolvedTrack
+      ? resolvedTrack.title
+      : String(requestedTitle || '').trim().slice(0, 120);
+    const artist = resolvedTrack
+      ? resolvedTrack.artist
+      : String(requestedArtist || '').trim().slice(0, 100);
+
+    if (!title) {
+      return res.status(400).json({ error: 'Song title or library track selection is required' });
+    }
+
+    const cleanName = String(listenerName || 'Anonymous Listener').trim().slice(0, 60) || 'Anonymous Listener';
+    const cleanNote = String(dedicationNote || '').trim().slice(0, 200);
+    const now = Date.now();
+
+    const info = db
+      .prepare(`
+        INSERT INTO song_requests (
+          listener_name, track_id, requested_title, requested_artist,
+          dedication_note, status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
+      `)
+      .run(
+        cleanName,
+        resolvedTrack ? resolvedTrack.id : null,
+        title,
+        artist,
+        cleanNote,
+        now,
+        now
+      );
+
+    const created = db
+      .prepare(
+        'SELECT id, listener_name, track_id, requested_title, requested_artist, dedication_note, status, created_at FROM song_requests WHERE id = ?'
+      )
+      .get(info.lastInsertRowid);
+
+    res.status(201).json({ request: created });
   });
 
   router.get('/tracks/:id/stream', (req, res) => {

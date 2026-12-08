@@ -29,8 +29,9 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'rfa-api-'));
   const dataDir = path.join(tmpRoot, 'data');
   const uploadsDir = path.join(tmpRoot, 'uploads');
+  const brandingDir = path.join(tmpRoot, 'branding');
 
-  const { app, db, broadcaster } = createApp({ dataDir, uploadsDir });
+  const { app, db, broadcaster } = createApp({ dataDir, uploadsDir, brandingDir });
   broadcaster.start();
 
   const server = await new Promise((resolve) => {
@@ -115,6 +116,159 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
     const chunk = Buffer.from(await streamRes.arrayBuffer());
     assert.equal(chunk.length, 64);
     assert.equal(chunk.subarray(0, 4).toString('ascii'), 'RIFF');
+
+    // 7. Station branding artwork upload + theme update
+    const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const artForm = new FormData();
+    artForm.append('artwork', new Blob([fakePng], { type: 'image/png' }), 'logo.png');
+    const artRes = await fetch(`${baseUrl}/api/admin/station/artwork`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: artForm,
+    });
+    assert.equal(artRes.status, 200);
+    const artData = await artRes.json();
+    assert.ok(artData.station.artworkUrl?.startsWith('/api/station/artwork'));
+
+    const fetchedArt = await fetch(`${baseUrl}${artData.station.artworkUrl}`);
+    assert.equal(fetchedArt.status, 200);
+    assert.equal(fetchedArt.headers.get('content-type'), 'image/png');
+
+    const brandRes = await fetch(`${baseUrl}/api/admin/station`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+      body: JSON.stringify({
+        station_accent: 'emerald',
+        station_announcement: 'Live Friday Requests Open!',
+      }),
+    });
+    assert.equal(brandRes.status, 200);
+
+    // 8. Listener submits a song request & Admin approves it to air immediately
+    const reqCreateRes = await fetch(`${baseUrl}/api/radio/requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        listenerName: 'Maya',
+        trackId: track.id,
+        dedicationNote: 'For the weekend crew!',
+      }),
+    });
+    assert.equal(reqCreateRes.status, 201);
+    const reqCreated = await reqCreateRes.json();
+
+    const approveRes = await fetch(
+      `${baseUrl}/api/admin/requests/${reqCreated.request.id}/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+        body: JSON.stringify({ mode: 'immediate' }),
+      }
+    );
+    assert.equal(approveRes.status, 200);
+
+    const liveReqStateRes = await fetch(`${baseUrl}/api/radio/state`);
+    const liveReqState = await liveReqStateRes.json();
+    assert.equal(liveReqState.onAir, true);
+    assert.equal(liveReqState.isRequest, true);
+    assert.equal(liveReqState.request.listenerName, 'Maya');
+    assert.equal(liveReqState.station.station_accent, 'emerald');
+    assert.equal(liveReqState.station.station_announcement, 'Live Friday Requests Open!');
+
+    // 9. Donation QR code generation + custom upload + show/hide toggles
+    const donEnableRes = await fetch(`${baseUrl}/api/admin/station`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+      body: JSON.stringify({
+        donation_enabled: '1',
+        donation_title: 'Support Community Radio',
+        donation_link: 'https://example.com/donate',
+        requests_enabled: '0',
+      }),
+    });
+    assert.equal(donEnableRes.status, 200);
+    const donState = await (await fetch(`${baseUrl}/api/radio/state`)).json();
+    assert.equal(donState.station.donation_enabled, '1');
+    assert.equal(donState.station.requests_enabled, '0');
+    assert.ok(donState.station.donationQrUrl?.startsWith('/api/station/donation-qr'));
+
+    // Auto-generated SVG QR code from donation_link
+    const qrSvgRes = await fetch(`${baseUrl}${donState.station.donationQrUrl}`);
+    assert.equal(qrSvgRes.status, 200);
+    assert.ok(qrSvgRes.headers.get('content-type')?.includes('image/svg+xml'));
+    const svgText = await qrSvgRes.text();
+    assert.ok(svgText.includes('<svg'));
+
+    // Song requests hidden -> submitting new request is blocked (403)
+    const blockedReq = await fetch(`${baseUrl}/api/radio/requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listenerName: 'Sam', requestedTitle: 'Hello' }),
+    });
+    assert.equal(blockedReq.status, 403);
+
+    // Upload custom donation QR image -> overrides auto-generated SVG
+    const qrForm = new FormData();
+    qrForm.append('qr', new Blob([fakePng], { type: 'image/png' }), 'qr.png');
+    const qrUploadRes = await fetch(`${baseUrl}/api/admin/station/donation-qr`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: qrForm,
+    });
+    assert.equal(qrUploadRes.status, 200);
+    const qrImgRes = await fetch(`${baseUrl}/api/station/donation-qr`);
+    assert.equal(qrImgRes.status, 200);
+    assert.equal(qrImgRes.headers.get('content-type'), 'image/png');
+
+    // 10. Duplicate song upload is blocked & temp file is cleaned up
+    const filesBeforeDup = fs.readdirSync(uploadsDir).length;
+    const dupForm = new FormData();
+    dupForm.append('files', new Blob([wavBuf], { type: 'audio/wav' }), 'studio_jingle_copy.wav');
+    const dupRes = await fetch(`${baseUrl}/api/admin/tracks/upload`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: dupForm,
+    });
+    assert.equal(dupRes.status, 409);
+    const dupData = await dupRes.json();
+    assert.equal(dupData.duplicates.length, 1);
+    assert.equal(fs.readdirSync(uploadsDir).length, filesBeforeDup);
+
+    // Mixed batch: 1 new 3s WAV + 1 duplicate 2s WAV -> only new one saved
+    const wav3s = createSilentWavBuffer(3, 8000);
+    const mixedForm = new FormData();
+    mixedForm.append('files', new Blob([wavBuf], { type: 'audio/wav' }), 'dup.wav');
+    mixedForm.append('files', new Blob([wav3s], { type: 'audio/wav' }), 'brand_new_song.wav');
+    const mixedRes = await fetch(`${baseUrl}/api/admin/tracks/upload`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: mixedForm,
+    });
+    assert.equal(mixedRes.status, 201);
+    const mixedData = await mixedRes.json();
+    assert.equal(mixedData.tracks.length, 1);
+    assert.equal(mixedData.duplicates.length, 1);
+    assert.equal(fs.readdirSync(uploadsDir).length, filesBeforeDup + 1);
+
+    // 11. Admin tracks endpoint exposes blocked duplicate logs and can clear them
+    const tracksListRes = await fetch(`${baseUrl}/api/admin/tracks`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(tracksListRes.status, 200);
+    const tracksListData = await tracksListRes.json();
+    assert.equal(tracksListData.duplicateLogs.length, 2);
+    assert.ok(Array.isArray(tracksListData.duplicateGroups));
+    assert.equal(tracksListData.duplicateLogs[0].file_name, 'dup.wav');
+
+    const clearLogsRes = await fetch(`${baseUrl}/api/admin/tracks/duplicates/logs`, {
+      method: 'DELETE',
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(clearLogsRes.status, 200);
+    const afterClearData = await (
+      await fetch(`${baseUrl}/api/admin/tracks`, { headers: { Cookie: cookieHeader } })
+    ).json();
+    assert.equal(afterClearData.duplicateLogs.length, 0);
   } finally {
     broadcaster.stop();
     await new Promise((resolve) => server.close(resolve));
