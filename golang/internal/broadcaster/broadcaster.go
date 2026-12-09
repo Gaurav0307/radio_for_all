@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +22,13 @@ type FullState struct {
 	Reason        string         `json:"reason,omitempty"`
 }
 
+type cueEntry struct {
+	state    scheduler.BroadcastState
+	cueInMs  int64
+	adminRev int64
+	slotKey  string
+}
+
 type Broadcaster struct {
 	db     *sql.DB
 	mu     sync.RWMutex
@@ -26,13 +36,56 @@ type Broadcaster struct {
 	timer  *time.Timer
 	lastSig string
 	stopped bool
+
+	liqHasCursor    bool
+	liqCursorEndMs  int64
+	liqResetPending bool
+	liqFlushPending bool
+	liqAdminRev     int64
+	liqLiveAdminRev int64
+	liqLiveSlotKey  string
+	liqCueSeq       int64
+	liqCueOrder      []string
+	liqPendingCues   map[string]cueEntry
+	liqCuedReqIDs    map[int64]bool
+	liqSkippedCues   map[string]bool
+	liqLiveState     *scheduler.BroadcastState
+	liqDelayTimer    *time.Timer
+	OnAdminChange    func()
 }
 
 func New(db *sql.DB) *Broadcaster {
 	return &Broadcaster{
-		db:      db,
-		clients: make(map[chan []byte]struct{}),
+		db:             db,
+		clients:        make(map[chan []byte]struct{}),
+		liqPendingCues: make(map[string]cueEntry),
+		liqCuedReqIDs:  make(map[int64]bool),
+		liqSkippedCues: make(map[string]bool),
 	}
+}
+
+func buildSlotKey(st scheduler.BroadcastState) string {
+	if !st.OnAir {
+		return "off"
+	}
+	if st.IsRequest {
+		var rid int64
+		if st.Request != nil {
+			rid = st.Request.ID
+		}
+		return fmt.Sprintf("req:%d", rid)
+	}
+	var pid, sid, sm int64
+	if st.Playlist != nil && st.Playlist.ID != nil {
+		pid = *st.Playlist.ID
+	}
+	schLabel := "fallback"
+	if st.Schedule != nil {
+		sid = st.Schedule.ID
+		sm = st.Schedule.SlotStartMs
+		schLabel = strconv.FormatInt(sid, 10)
+	}
+	return fmt.Sprintf("pl:%d:sch:%s:st:%d", pid, schLabel, sm)
 }
 
 func (b *Broadcaster) GetStationSettings() map[string]any {
@@ -78,16 +131,378 @@ func (b *Broadcaster) settleFinishedRequests(nowMs int64) {
 
 func (b *Broadcaster) BuildFullState(nowMs int64) FullState {
 	b.settleFinishedRequests(nowMs)
-	state, _ := scheduler.ResolveBroadcastState(b.db, nowMs)
+	station := b.GetStationSettings()
+
 	b.mu.RLock()
 	count := len(b.clients)
+	mode, _ := station["broadcast_mode"].(string)
+	var liqSnap *scheduler.BroadcastState
+	if mode == "icecast" && b.liqLiveState != nil && b.liqLiveState.OnAir && b.liqLiveState.Playback != nil && nowMs < b.liqLiveState.Playback.TrackEndsAtMs+20000 {
+		copyState := *b.liqLiveState
+		if copyState.Track != nil {
+			trCopy := *copyState.Track
+			copyState.Track = &trCopy
+		}
+		pbCopy := *copyState.Playback
+		copyState.Playback = &pbCopy
+		liqSnap = &copyState
+	}
 	b.mu.RUnlock()
 
+	if liqSnap != nil {
+		dur := liqSnap.Track.DurationMs
+		offsetMs := nowMs - liqSnap.Playback.TrackStartedAtMs
+		if offsetMs < 0 {
+			offsetMs = 0
+		}
+		if dur > 0 && offsetMs > dur {
+			offsetMs = dur
+		}
+		var dbLikes int64
+		if err := b.db.QueryRow("SELECT likes_count FROM tracks WHERE id = ?", liqSnap.Track.ID).Scan(&dbLikes); err == nil {
+			liqSnap.Track.LikesCount = dbLikes
+		}
+		liqSnap.ServerTimeMs = nowMs
+		liqSnap.ServerTimeIso = time.UnixMilli(nowMs).UTC().Format(time.RFC3339Nano)
+		liqSnap.Playback.TrackOffsetMs = offsetMs
+		liqSnap.Playback.PlaylistElapsedMs = offsetMs
+		return FullState{
+			BroadcastState: *liqSnap,
+			Station:        station,
+			ListenerCount:  count,
+		}
+	}
+
+	state, _ := scheduler.ResolveBroadcastState(b.db, nowMs)
 	return FullState{
 		BroadcastState: state,
-		Station:        b.GetStationSettings(),
+		Station:        station,
 		ListenerCount:  count,
 	}
+}
+
+func (b *Broadcaster) GetNextLiquidsoapCue(nowMs int64) (scheduler.BroadcastState, string, int64, error) {
+	b.settleFinishedRequests(nowMs)
+
+	type qReq struct {
+		id       int64
+		playAtMs int64
+	}
+	var queuedRows []qReq
+	if rows, err := b.db.Query(
+		"SELECT id, play_at_ms FROM song_requests WHERE status = 'queued' AND play_at_ms IS NOT NULL ORDER BY play_at_ms ASC, id ASC",
+	); err == nil {
+		for rows.Next() {
+			var qr qReq
+			if err := rows.Scan(&qr.id, &qr.playAtMs); err == nil {
+				queuedRows = append(queuedRows, qr)
+			}
+		}
+		rows.Close()
+	}
+
+	b.mu.Lock()
+	horizonMs := nowMs
+	if b.liqLiveState != nil && b.liqLiveState.Playback != nil && b.liqLiveState.Playback.TrackEndsAtMs > horizonMs {
+		horizonMs = b.liqLiveState.Playback.TrackEndsAtMs
+	}
+	if b.liqCursorEndMs > horizonMs {
+		horizonMs = b.liqCursorEndMs
+	}
+	horizonMs += 15000
+
+	var dueReq *qReq
+	for i := range queuedRows {
+		r := queuedRows[i]
+		if !b.liqCuedReqIDs[r.id] && r.playAtMs <= horizonMs {
+			dueReq = &r
+			break
+		}
+	}
+
+	targetMs := nowMs
+	isFresh := true
+	if dueReq != nil {
+		targetMs = dueReq.playAtMs
+		if nowMs > targetMs {
+			targetMs = nowMs
+		}
+		targetMs += 100
+		if len(b.liqCuedReqIDs) > 50 {
+			b.liqCuedReqIDs = make(map[int64]bool)
+		}
+		b.liqCuedReqIDs[dueReq.id] = true
+		isFresh = false
+	} else if b.liqHasCursor && !b.liqResetPending && nowMs <= b.liqCursorEndMs+30000 {
+		targetMs = b.liqCursorEndMs + 500
+		isFresh = false
+	}
+	b.mu.Unlock()
+
+	state, err := scheduler.ResolveBroadcastState(b.db, targetMs)
+	if err != nil {
+		return scheduler.BroadcastState{}, "", 0, err
+	}
+
+	var cueInMs int64
+	if isFresh && state.OnAir && state.Track != nil && state.Playback != nil {
+		dur := state.Track.DurationMs
+		if dur < 1000 {
+			dur = 1000
+		}
+		offMs := state.Playback.TrackOffsetMs
+		if offMs > 1500 {
+			if dur-offMs < 3000 && state.Playback.TrackEndsAtMs > 0 {
+				if nextSt, nextErr := scheduler.ResolveBroadcastState(b.db, state.Playback.TrackEndsAtMs+500); nextErr == nil {
+					state = nextSt
+				}
+			} else {
+				cueInMs = offMs
+			}
+		}
+	}
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !state.OnAir || state.Track == nil || state.Playback == nil {
+		b.liqHasCursor = false
+		b.liqCursorEndMs = 0
+		b.liqResetPending = false
+		return state, "", 0, nil
+	}
+
+	dur := state.Track.DurationMs
+	if dur < 1000 {
+		dur = 1000
+	}
+	endsAtMs := state.Playback.TrackEndsAtMs
+	if endsAtMs <= targetMs {
+		endsAtMs = targetMs + dur
+	}
+	b.liqCursorEndMs = endsAtMs
+	b.liqHasCursor = true
+	b.liqResetPending = false
+	b.liqFlushPending = false
+
+	b.liqCueSeq++
+	cueID := fmt.Sprintf("%d-%d", nowMs, b.liqCueSeq)
+	b.liqPendingCues[cueID] = cueEntry{
+		state:    state,
+		cueInMs:  cueInMs,
+		adminRev: b.liqAdminRev,
+		slotKey:  buildSlotKey(state),
+	}
+	b.liqCueOrder = append(b.liqCueOrder, cueID)
+	if len(b.liqCueOrder) > 12 {
+		evict := b.liqCueOrder[0]
+		b.liqCueOrder = b.liqCueOrder[1:]
+		delete(b.liqPendingCues, evict)
+	}
+	return state, cueID, cueInMs, nil
+}
+
+func (b *Broadcaster) GetLiquidsoapPollAction(currentCueID string, nowMs int64) string {
+	b.mu.Lock()
+	if b.liqFlushPending {
+		b.liqFlushPending = false
+		b.liqResetPending = true
+		b.mu.Unlock()
+		return "FLUSH"
+	}
+	if currentCueID != "" && b.liqSkippedCues[currentCueID] {
+		b.mu.Unlock()
+		return "OK"
+	}
+	hasLive := b.liqLiveState != nil
+	liveAdminRev := b.liqLiveAdminRev
+	adminRev := b.liqAdminRev
+	liveSlotKey := b.liqLiveSlotKey
+	b.mu.Unlock()
+
+	nowState, err := scheduler.ResolveBroadcastState(b.db, nowMs)
+	if err != nil {
+		return "OK"
+	}
+	nowSlotKey := buildSlotKey(nowState)
+
+	shouldSkip := false
+	if hasLive && adminRev > liveAdminRev {
+		shouldSkip = true
+	} else if liveSlotKey != "" && liveSlotKey != nowSlotKey {
+		if !strings.HasPrefix(liveSlotKey, "req:") || strings.HasPrefix(nowSlotKey, "req:") {
+			shouldSkip = true
+		}
+	}
+
+	if shouldSkip {
+		b.mu.Lock()
+		if currentCueID != "" {
+			if len(b.liqSkippedCues) > 20 {
+				b.liqSkippedCues = make(map[string]bool)
+			}
+			b.liqSkippedCues[currentCueID] = true
+		}
+		b.liqResetPending = true
+		b.mu.Unlock()
+		return "SKIP"
+	}
+	return "OK"
+}
+
+func (b *Broadcaster) ReportLiquidsoapTrackStarted(cueID string, trackID int64, delayMsOverride *int64) bool {
+	now := time.Now().UnixMilli()
+	b.mu.Lock()
+	entry, ok := b.liqPendingCues[cueID]
+	fallbackRev := b.liqAdminRev
+	b.mu.Unlock()
+
+	snap := entry.state
+	cueInMs := entry.cueInMs
+	cueAdminRev := entry.adminRev
+	cueSlotKey := entry.slotKey
+	if !ok {
+		cueAdminRev = fallbackRev
+	}
+
+	if !ok && trackID > 0 {
+		resState, err := scheduler.ResolveBroadcastState(b.db, now)
+		if err == nil && resState.OnAir && resState.Track != nil && resState.Track.ID == trackID {
+			snap = resState
+			ok = true
+		} else {
+			var title, artist, album, mimeType string
+			var durMs, likesCount int64
+			var isJingleInt int
+			var gain float64
+			if err := b.db.QueryRow(
+				"SELECT title, artist, album, duration_ms, mime_type, likes_count, is_jingle, COALESCE(loudness_gain, 1.0) FROM tracks WHERE id = ?",
+				trackID,
+			).Scan(&title, &artist, &album, &durMs, &mimeType, &likesCount, &isJingleInt, &gain); err == nil {
+				var jRole *string
+				if isJingleInt != 0 {
+					r := "Station ID"
+					jRole = &r
+				}
+				pl := resState.Playlist
+				if pl == nil {
+					pl = &scheduler.PlaylistSummary{
+						Name:            "Live Stream",
+						PlayMode:        "loop",
+						TotalDurationMs: durMs,
+						TrackCount:      1,
+					}
+				}
+				snap = scheduler.BroadcastState{
+					OnAir:         true,
+					ServerTimeMs:  now,
+					ServerTimeIso: time.UnixMilli(now).UTC().Format(time.RFC3339Nano),
+					Playlist:      pl,
+					Schedule:      resState.Schedule,
+					Track: &scheduler.TrackInfo{
+						ID:           trackID,
+						Title:        title,
+						Artist:       artist,
+						Album:        album,
+						DurationMs:   durMs,
+						MimeType:     mimeType,
+						StreamUrl:    fmt.Sprintf("/api/tracks/%d/stream", trackID),
+						IsJingle:     isJingleInt != 0,
+						JingleRole:   jRole,
+						LikesCount:   likesCount,
+						LoudnessGain: gain,
+					},
+					Playback: &scheduler.PlaybackInfo{
+						TotalTracks:       1,
+						TrackStartedAtMs:  now,
+						TrackEndsAtMs:     now + durMs,
+						CycleNumber:       1,
+					},
+					UpNext:        resState.UpNext,
+					NextBroadcast: resState.NextBroadcast,
+				}
+				ok = true
+			}
+		}
+	}
+	if !ok || !snap.OnAir || snap.Track == nil {
+		return false
+	}
+
+	delayMs := int64(1500)
+	if env := os.Getenv("ICECAST_BUFFER_MS"); env != "" {
+		if n, err := strconv.ParseInt(env, 10, 64); err == nil {
+			delayMs = n
+		}
+	}
+	if delayMsOverride != nil {
+		delayMs = *delayMsOverride
+	}
+	if delayMs < 0 {
+		delayMs = 0
+	} else if delayMs > 10000 {
+		delayMs = 10000
+	}
+
+	apply := func() {
+		b.mu.Lock()
+		if b.stopped {
+			b.mu.Unlock()
+			return
+		}
+		applyNow := time.Now().UnixMilli()
+		dur := snap.Track.DurationMs
+		if dur < 1000 {
+			dur = 1000
+		}
+		effOffset := int64(0)
+		if cueInMs > 0 && cueInMs < dur {
+			effOffset = cueInMs
+		}
+		effStart := applyNow - effOffset
+		nextLive := snap
+		trCopy := *snap.Track
+		nextLive.Track = &trCopy
+		var pbCopy scheduler.PlaybackInfo
+		if snap.Playback != nil {
+			pbCopy = *snap.Playback
+		}
+		pbCopy.TrackOffsetMs = effOffset
+		pbCopy.TrackStartedAtMs = effStart
+		pbCopy.TrackEndsAtMs = effStart + dur
+		pbCopy.PlaylistElapsedMs = effOffset
+		nextLive.Playback = &pbCopy
+		nextLive.NextTransitionMs = nil
+		b.liqLiveState = &nextLive
+		b.liqLiveAdminRev = cueAdminRev
+		if cueSlotKey != "" {
+			b.liqLiveSlotKey = cueSlotKey
+		} else {
+			b.liqLiveSlotKey = buildSlotKey(nextLive)
+		}
+
+		var pid int64
+		if nextLive.Playlist != nil && nextLive.Playlist.ID != nil {
+			pid = *nextLive.Playlist.ID
+		}
+		b.lastSig = fmt.Sprintf("%d:%d:%d", pid, nextLive.Track.ID, effStart)
+		b.mu.Unlock()
+
+		b.BroadcastState("transition")
+	}
+
+	b.mu.Lock()
+	if b.liqDelayTimer != nil {
+		b.liqDelayTimer.Stop()
+		b.liqDelayTimer = nil
+	}
+	if delayMs <= 0 {
+		b.mu.Unlock()
+		apply()
+	} else {
+		b.liqDelayTimer = time.AfterFunc(time.Duration(delayMs)*time.Millisecond, apply)
+		b.mu.Unlock()
+	}
+	return true
 }
 
 func formatSSE(event string, data any) []byte {
@@ -228,11 +643,34 @@ func (b *Broadcaster) broadcastListenerCount() {
 	b.sendToAll(formatSSE("listener_count", map[string]int{"listenerCount": count}))
 }
 
-func (b *Broadcaster) NotifyAdminChange() FullState {
+func (b *Broadcaster) NotifyAdminChangeWithMode(mode string) FullState {
+	st := b.GetStationSettings()
 	b.mu.Lock()
 	b.lastSig = ""
+	b.liqResetPending = true
+	if mode == "flush" {
+		b.liqFlushPending = true
+	} else {
+		b.liqAdminRev++
+	}
+	if bMode, _ := st["broadcast_mode"].(string); bMode != "icecast" {
+		b.liqLiveState = nil
+		b.liqLiveSlotKey = ""
+		if b.liqDelayTimer != nil {
+			b.liqDelayTimer.Stop()
+			b.liqDelayTimer = nil
+		}
+	}
+	cb := b.OnAdminChange
 	b.mu.Unlock()
+	if cb != nil {
+		cb()
+	}
 	return b.BroadcastState("admin_update")
+}
+
+func (b *Broadcaster) NotifyAdminChange() FullState {
+	return b.NotifyAdminChangeWithMode("skip")
 }
 
 func (b *Broadcaster) NotifyTrackLiked(trackID, likesCount int64) {
@@ -254,6 +692,10 @@ func (b *Broadcaster) Stop() {
 	if b.timer != nil {
 		b.timer.Stop()
 		b.timer = nil
+	}
+	if b.liqDelayTimer != nil {
+		b.liqDelayTimer.Stop()
+		b.liqDelayTimer = nil
 	}
 	for ch := range b.clients {
 		close(ch)

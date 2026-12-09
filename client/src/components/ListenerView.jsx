@@ -225,6 +225,45 @@ export default function ListenerView({ onOpenAdmin }) {
       const activeIdx = activeDeckIdxRef.current;
       const activeDeck = decks[activeIdx];
       audioRef.current = activeDeck;
+      const isIcecast = state?.station?.broadcast_mode === 'icecast';
+
+      if (isIcecast) {
+        if (!tunedInRef.current && !forcePlay) return;
+        const iceSig = 'icecast:/stream';
+        if (loadedSignatureRef.current !== iceSig || activeDeck.paused) {
+          if (deckBRef.current) {
+            deckBRef.current.pause();
+            deckBRef.current.removeAttribute('src');
+            deckBRef.current.load();
+          }
+          activeDeckIdxRef.current = 0;
+          audioRef.current = deckA;
+          standbyLoadedTrackIdRef.current = null;
+          pendingSeekRef.current = { deckIdx: null, sec: null };
+          loadedSignatureRef.current = iceSig;
+          setAudioError('');
+          deckA.playbackRate = 1.0;
+          deckA.src = `/stream?t=${Date.now()}`;
+          deckA.load();
+          const engine = ensureEngine();
+          if (engine) {
+            engine.setDeckTrim(0, 1);
+            engine.switchDecks(activeIdx, 0, 0);
+          }
+          deckA
+            .play()
+            .then(() => setIsPlaying(true))
+            .catch((err) => {
+              setIsPlaying(false);
+              if (err?.name === 'NotAllowedError') {
+                setTunedIn(false);
+              } else {
+                setAudioError('Icecast stream unavailable — check server/container status.');
+              }
+            });
+        }
+        return;
+      }
 
       if (!state?.onAir || !state.track) {
         for (const d of decks) {
@@ -246,7 +285,8 @@ export default function ListenerView({ onOpenAdmin }) {
 
       if (loadedSignatureRef.current !== sig) {
         const wasPlayingPrev = Boolean(loadedSignatureRef.current) && !activeDeck.paused;
-        const crossfadeSec = Math.max(0, Math.min(10, Number(state.station?.crossfade_seconds ?? 2) || 0));
+        const baseFade = Math.max(0, Math.min(10, Number(state.station?.crossfade_seconds ?? 2) || 0));
+        const crossfadeSec = state.track?.isJingle ? Math.min(baseFade, 0.8) : baseFade;
         const shouldSwitchDeck = wasPlayingPrev || standbyLoadedTrackIdRef.current === state.track.id;
         const nextIdx = shouldSwitchDeck ? 1 - activeIdx : activeIdx;
         const nextDeck = decks[nextIdx];
@@ -428,7 +468,10 @@ export default function ListenerView({ onOpenAdmin }) {
     const standbyDeck = standbyIdx === 0 ? deckARef.current : deckBRef.current;
     if (!standbyDeck) return;
 
-    const nextTrack = tunedIn && broadcast?.onAir ? broadcast?.upNext?.[0] : null;
+    const nextTrack =
+      tunedIn && broadcast?.onAir && broadcast?.station?.broadcast_mode !== 'icecast'
+        ? broadcast?.upNext?.[0]
+        : null;
     if (!nextTrack?.id) {
       if (standbyLoadedTrackIdRef.current !== null && standbyDeck.paused) {
         standbyLoadedTrackIdRef.current = null;
@@ -483,8 +526,18 @@ export default function ListenerView({ onOpenAdmin }) {
     if (tunedIn) {
       setTunedIn(false);
       tunedInRef.current = false;
+      const isIcecast = broadcastRef.current?.station?.broadcast_mode === 'icecast';
       for (const d of decks) {
-        if (d) d.pause();
+        if (d) {
+          d.pause();
+          if (isIcecast) {
+            d.removeAttribute('src');
+            d.load();
+          }
+        }
+      }
+      if (isIcecast) {
+        loadedSignatureRef.current = '';
       }
       setIsPlaying(false);
       return;
@@ -501,7 +554,7 @@ export default function ListenerView({ onOpenAdmin }) {
       engine.setEqPreset(eqPreset);
     }
 
-    if (broadcast?.onAir) {
+    if (broadcast?.onAir || broadcast?.station?.broadcast_mode === 'icecast') {
       // Fetch freshest state right at click time for tight sync
       try {
         const res = await fetch('/api/radio/state');
@@ -564,8 +617,17 @@ export default function ListenerView({ onOpenAdmin }) {
       if (tunedInRef.current) {
         setTunedIn(false);
         tunedInRef.current = false;
-        deckARef.current?.pause();
-        deckBRef.current?.pause();
+        const isIcecast = broadcastRef.current?.station?.broadcast_mode === 'icecast';
+        for (const d of [deckARef.current, deckBRef.current]) {
+          if (d) {
+            d.pause();
+            if (isIcecast) {
+              d.removeAttribute('src');
+              d.load();
+            }
+          }
+        }
+        if (isIcecast) loadedSignatureRef.current = '';
         setIsPlaying(false);
       }
     };
@@ -603,6 +665,9 @@ export default function ListenerView({ onOpenAdmin }) {
 
   const handleAudioEnded = (deckIdx) => {
     if (deckIdx !== activeDeckIdxRef.current || !tunedInRef.current) return;
+    if (broadcastRef.current?.station?.broadcast_mode === 'icecast') {
+      loadedSignatureRef.current = '';
+    }
     fetch('/api/radio/state')
       .then((r) => r.json())
       .then((fresh) => {
@@ -734,7 +799,15 @@ export default function ListenerView({ onOpenAdmin }) {
         onError={() => {
           if (activeDeckIdxRef.current === 0) {
             setIsPlaying(false);
-            setAudioError('Audio stream interrupted — retrying on next broadcast tick.');
+            setAudioError('Audio stream interrupted — retrying...');
+            if (tunedInRef.current && broadcastRef.current?.station?.broadcast_mode === 'icecast') {
+              setTimeout(() => {
+                if (tunedInRef.current && broadcastRef.current?.station?.broadcast_mode === 'icecast') {
+                  loadedSignatureRef.current = '';
+                  syncAudioToState(broadcastRef.current, true);
+                }
+              }, 3000);
+            }
           }
         }}
       />
@@ -893,6 +966,13 @@ export default function ListenerView({ onOpenAdmin }) {
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-xs">
                   <Sparkles className="w-3 h-3 text-amber-400" />
                   24/7 Auto-DJ
+                </span>
+              )}
+
+              {station.broadcast_mode === 'icecast' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-medium">
+                  <Radio className="w-3 h-3" />
+                  Icecast Live
                 </span>
               )}
             </div>
@@ -1117,6 +1197,18 @@ export default function ListenerView({ onOpenAdmin }) {
                     ))}
                   </select>
                 </div>
+
+                {station.broadcast_mode === 'icecast' && (
+                  <a
+                    href="/api/radio/stream.m3u"
+                    download="radio-for-all.m3u"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-semibold transition"
+                    title="Open live Icecast stream in VLC or another external media player"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>VLC / Player (.m3u)</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

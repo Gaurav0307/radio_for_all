@@ -12,12 +12,14 @@ import (
 	"radio_for_all/internal/auth"
 	"radio_for_all/internal/broadcaster"
 	"radio_for_all/internal/db"
+	"radio_for_all/internal/icecast"
 )
 
 type App struct {
 	Handler     http.Handler
 	DB          *sql.DB
 	Broadcaster *broadcaster.Broadcaster
+	Icecast     *icecast.Manager
 }
 
 type AppConfig struct {
@@ -49,10 +51,19 @@ func NewApp(cfg AppConfig) (*App, error) {
 	}
 
 	b := broadcaster.New(conn)
+	iceMgr := icecast.NewManager(icecast.Config{
+		DataDir:            cfg.DataDir,
+		UploadsDir:         cfg.UploadsDir,
+		GetStationSettings: b.GetStationSettings,
+	})
+	b.OnAdminChange = func() {
+		go iceMgr.Reconcile()
+	}
 	srv := &Server{
 		DB:          conn,
 		Secret:      secret,
 		Broadcaster: b,
+		IcecastMgr:  iceMgr,
 		UploadsDir:  cfg.UploadsDir,
 		BrandingDir: cfg.BrandingDir,
 	}
@@ -71,6 +82,11 @@ func NewApp(cfg AppConfig) (*App, error) {
 	mux.HandleFunc("POST /api/radio/requests", srv.handleCreatePublicRequest)
 	mux.HandleFunc("GET /api/radio/history", srv.handleGetRadioHistory)
 	mux.HandleFunc("POST /api/tracks/{id}/like", srv.handleLikeTrack)
+	mux.HandleFunc("GET /api/internal/liquidsoap/next", srv.handleLiquidsoapNext)
+	mux.HandleFunc("POST /api/internal/liquidsoap/now-playing", srv.handleLiquidsoapNowPlaying)
+	mux.HandleFunc("GET /api/internal/liquidsoap/poll", srv.handleLiquidsoapPoll)
+	mux.HandleFunc("GET /api/radio/stream.m3u", srv.handleStreamM3U)
+	mux.HandleFunc("GET /stream", srv.handleIcecastStreamProxy)
 
 	// Admin Auth
 	mux.HandleFunc("GET /api/admin/me", srv.handleAdminMe)
@@ -141,5 +157,6 @@ func NewApp(cfg AppConfig) (*App, error) {
 		Handler:     mux,
 		DB:          conn,
 		Broadcaster: b,
+		Icecast:     iceMgr,
 	}, nil
 }

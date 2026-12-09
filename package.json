@@ -6,9 +6,10 @@
   "scripts": {
     "dev:server": "node --watch server/index.js",
     "dev:client": "vite --config client/vite.config.js",
-    "build": "vite build --config client/vite.config.js && node -e \"const fs=require('fs');fs.rmSync('golang/dist',{recursive:true,force:true});fs.cpSync('client/dist','golang/dist',{recursive:true});\"",
+    "build": "vite build --config client/vite.config.js && node -e \"const fs=require('fs');fs.rmSync('golang/dist',{recursive:true,force:true});fs.cpSync('client/dist','golang/dist',{recursive:true});fs.copyFileSync('broadcast/radio.liq','golang/internal/icecast/radio.liq');\"",
     "build:go": "npm run build && cd golang && CGO_ENABLED=0 go build -o radio-for-all .",
     "start": "NODE_ENV=production node server/index.js",
+    "start:icecast": "bash broadcast/run-local.sh",
     "test": "node --test tests/*.test.js",
     "test:go": "cd golang && go test ./..."
   },

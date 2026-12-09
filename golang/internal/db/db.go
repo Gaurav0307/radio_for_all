@@ -227,6 +227,8 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		{"donation_qr_image", ""},
 		{"crossfade_seconds", "2"},
 		{"audio_limiter_enabled", "1"},
+		{"broadcast_mode", "direct"},
+		{"icecast_stream_url", ""},
 	}
 	for _, kv := range defaults {
 		if _, err := conn.Exec("INSERT OR IGNORE INTO station_settings (key, value) VALUES (?, ?)", kv[0], kv[1]); err != nil {

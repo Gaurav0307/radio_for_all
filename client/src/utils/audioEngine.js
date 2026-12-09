@@ -81,16 +81,52 @@ export function getOrCreateAudioEngine(deckA, deckB) {
     eqHigh.frequency.value = 10500;
     eqHigh.gain.value = EQ_PRESETS.broadcast.high;
 
-    // Stage 1: Gentle AGC loudness leveler
-    const agcCompressor = audioCtx.createDynamicsCompressor();
-    agcCompressor.threshold.value = -20;
-    agcCompressor.knee.value = 14;
-    agcCompressor.ratio.value = 3.5;
-    agcCompressor.attack.value = 0.008;
-    agcCompressor.release.value = 0.18;
+    // Stage 1: 3-Band Linkwitz-Riley (24 dB/oct) Multiband Broadcast Compressor
+    // Eliminates bass-induced vocal pumping while keeping tight low end & crisp highs
+    const createLR4Pair = (type, freq) => {
+      const f1 = audioCtx.createBiquadFilter();
+      const f2 = audioCtx.createBiquadFilter();
+      f1.type = type;
+      f2.type = type;
+      f1.frequency.value = freq;
+      f2.frequency.value = freq;
+      f1.Q.value = Math.SQRT1_2;
+      f2.Q.value = Math.SQRT1_2;
+      f1.connect(f2);
+      return { input: f1, output: f2 };
+    };
+
+    const lowSplit = createLR4Pair('lowpass', 180);
+    const upperSplit = createLR4Pair('highpass', 180);
+    const midSplit = createLR4Pair('lowpass', 3400);
+    const highSplit = createLR4Pair('highpass', 3400);
+
+    const lowComp = audioCtx.createDynamicsCompressor();
+    lowComp.threshold.value = -20;
+    lowComp.knee.value = 12;
+    lowComp.ratio.value = 4;
+    lowComp.attack.value = 0.012;
+    lowComp.release.value = 0.22;
+
+    const midComp = audioCtx.createDynamicsCompressor();
+    midComp.threshold.value = -18;
+    midComp.knee.value = 14;
+    midComp.ratio.value = 3;
+    midComp.attack.value = 0.008;
+    midComp.release.value = 0.16;
+
+    const highComp = audioCtx.createDynamicsCompressor();
+    highComp.threshold.value = -19;
+    highComp.knee.value = 12;
+    highComp.ratio.value = 3.5;
+    highComp.attack.value = 0.004;
+    highComp.release.value = 0.12;
+
+    const bandSum = audioCtx.createGain();
+    bandSum.gain.value = 1;
 
     const makeupGain = audioCtx.createGain();
-    makeupGain.gain.value = 1.16;
+    makeupGain.gain.value = 1.14;
 
     // Stage 2: Fast brickwall ceiling limiter to prevent digital clipping
     const ceilingLimiter = audioCtx.createDynamicsCompressor();
@@ -119,10 +155,21 @@ export function getOrCreateAudioEngine(deckA, deckB) {
     eqLow.connect(eqMid);
     eqMid.connect(eqHigh);
 
-    // Default: two-stage broadcast limiter enabled
-    eqHigh.connect(agcCompressor);
-    agcCompressor.connect(makeupGain);
+    // Wire internal multiband topology
+    lowSplit.output.connect(lowComp);
+    upperSplit.output.connect(midSplit.input);
+    upperSplit.output.connect(highSplit.input);
+    midSplit.output.connect(midComp);
+    highSplit.output.connect(highComp);
+    lowComp.connect(bandSum);
+    midComp.connect(bandSum);
+    highComp.connect(bandSum);
+    bandSum.connect(makeupGain);
     makeupGain.connect(ceilingLimiter);
+
+    // Default: multiband broadcast processor + ceiling limiter enabled
+    eqHigh.connect(lowSplit.input);
+    eqHigh.connect(upperSplit.input);
     ceilingLimiter.connect(masterGain);
 
     masterGain.connect(analyser);
@@ -146,8 +193,10 @@ export function getOrCreateAudioEngine(deckA, deckB) {
       eqLow,
       eqMid,
       eqHigh,
-      compressor: agcCompressor,
-      agcCompressor,
+      compressor: midComp,
+      lowComp,
+      midComp,
+      highComp,
       makeupGain,
       ceilingLimiter,
       masterGain,
@@ -188,15 +237,13 @@ export function getOrCreateAudioEngine(deckA, deckB) {
         engine.limiterEnabled = next;
         try {
           eqHigh.disconnect();
-          makeupGain.disconnect();
           ceilingLimiter.disconnect();
         } catch {
           // ignore
         }
         if (next) {
-          eqHigh.connect(agcCompressor);
-          agcCompressor.connect(makeupGain);
-          makeupGain.connect(ceilingLimiter);
+          eqHigh.connect(lowSplit.input);
+          eqHigh.connect(upperSplit.input);
           ceilingLimiter.connect(masterGain);
         } else {
           eqHigh.connect(masterGain);

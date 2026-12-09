@@ -2,8 +2,12 @@ package server
 
 import (
 	"database/sql"
+	"fmt"
+	"math"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -418,4 +422,288 @@ func (s *Server) handleLikeTrack(w http.ResponseWriter, r *http.Request) {
 		"trackId":    trackID,
 		"likesCount": nextLikes,
 	})
+}
+
+func (s *Server) handleLiquidsoapNext(w http.ResponseWriter, r *http.Request) {
+	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
+	if expectedToken != "" {
+		provided := r.Header.Get("X-Liquidsoap-Token")
+		if provided == "" {
+			provided = r.URL.Query().Get("token")
+		}
+		if provided != expectedToken {
+			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+			return
+		}
+	}
+
+	state, cueID, cueInMs, err := s.Broadcaster.GetNextLiquidsoapCue(time.Now().UnixMilli())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	wantAnnotate := r.URL.Query().Get("format") == "annotate"
+	if !state.OnAir || state.Track == nil {
+		if wantAnnotate {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"onAir": false})
+		return
+	}
+
+	var filename string
+	var loudnessGain float64
+	var durMs int64
+	err = s.DB.QueryRow(
+		"SELECT filename, COALESCE(loudness_gain, 1.0), duration_ms FROM tracks WHERE id = ?",
+		state.Track.ID,
+	).Scan(&filename, &loudnessGain, &durMs)
+	if err != nil || filename == "" {
+		if wantAnnotate {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		writeError(w, http.StatusNotFound, "Track file missing")
+		return
+	}
+
+	uploadsPrefix := os.Getenv("LIQUIDSOAP_UPLOADS_DIR")
+	if uploadsPrefix == "" {
+		uploadsPrefix = s.UploadsDir
+	}
+	if absPrefix, absErr := filepath.Abs(uploadsPrefix); absErr == nil {
+		uploadsPrefix = absPrefix
+	}
+	filePath := path.Join(filepath.ToSlash(uploadsPrefix), filepath.Base(filename))
+
+	if loudnessGain < 0.25 {
+		loudnessGain = 0.25
+	} else if loudnessGain > 2.5 {
+		loudnessGain = 2.5
+	}
+	dbGain := 20 * math.Log10(loudnessGain)
+	sign := ""
+	if dbGain >= 0 {
+		sign = "+"
+	}
+	liqAmplifyDb := fmt.Sprintf("%s%.2f dB", sign, dbGain)
+
+	esc := func(v string) string {
+		v = strings.ReplaceAll(v, `\`, `\\`)
+		v = strings.ReplaceAll(v, `"`, `\"`)
+		return v
+	}
+	jingleFlag := "0"
+	if state.Track.IsJingle {
+		jingleFlag = "1"
+	}
+	cueInPart := ""
+	if cueInMs > 1500 {
+		cueInPart = fmt.Sprintf(`,liq_cue_in="%.2f"`, float64(cueInMs)/1000.0)
+	}
+	annotateUri := fmt.Sprintf(
+		`annotate:title="%s",artist="%s",album="%s",liq_amplify="%s",rfa_jingle="%s",rfa_track_id="%d",rfa_cue_id="%s"%s:%s`,
+		esc(state.Track.Title), esc(state.Track.Artist), esc(state.Track.Album), liqAmplifyDb, jingleFlag, state.Track.ID, esc(cueID), cueInPart, filePath,
+	)
+
+	if wantAnnotate {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte(annotateUri))
+		return
+	}
+
+	st := s.Broadcaster.GetStationSettings()
+	strSetting := func(key string) string {
+		if v, ok := st[key].(string); ok {
+			return v
+		}
+		return ""
+	}
+	cfSec, _ := strconv.Atoi(strSetting("crossfade_seconds"))
+	if cfSec < 0 {
+		cfSec = 0
+	} else if cfSec > 10 {
+		cfSec = 10
+	}
+	if durMs <= 0 {
+		durMs = state.Track.DurationMs
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"onAir":            true,
+		"cueId":            cueID,
+		"cueInMs":          cueInMs,
+		"trackId":          state.Track.ID,
+		"title":            state.Track.Title,
+		"artist":           state.Track.Artist,
+		"album":            state.Track.Album,
+		"filename":         filename,
+		"filePath":         filePath,
+		"loudnessGain":     loudnessGain,
+		"liqAmplifyDb":     liqAmplifyDb,
+		"isJingle":         state.Track.IsJingle,
+		"durationMs":       durMs,
+		"crossfadeSeconds": cfSec,
+		"annotateUri":      annotateUri,
+	})
+}
+
+func (s *Server) handleLiquidsoapNowPlaying(w http.ResponseWriter, r *http.Request) {
+	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
+	if expectedToken != "" {
+		provided := r.Header.Get("X-Liquidsoap-Token")
+		if provided == "" {
+			provided = r.URL.Query().Get("token")
+		}
+		if provided != expectedToken {
+			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+			return
+		}
+	}
+
+	var body struct {
+		CueID   string `json:"cueId"`
+		TrackID any    `json:"trackId"`
+		DelayMs *int64 `json:"delayMs"`
+	}
+	if err := decodeJSONBody(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON body")
+		return
+	}
+
+	var trackID int64
+	switch v := body.TrackID.(type) {
+	case float64:
+		trackID = int64(v)
+	case string:
+		trackID, _ = strconv.ParseInt(v, 10, 64)
+	}
+
+	if !s.Broadcaster.ReportLiquidsoapTrackStarted(body.CueID, trackID, body.DelayMs) {
+		writeError(w, http.StatusNotFound, "Unknown cue or track id")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleLiquidsoapPoll(w http.ResponseWriter, r *http.Request) {
+	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
+	if expectedToken != "" {
+		provided := r.Header.Get("X-Liquidsoap-Token")
+		if provided == "" {
+			provided = r.URL.Query().Get("token")
+		}
+		if provided != expectedToken {
+			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+			return
+		}
+	}
+	cueID := r.URL.Query().Get("cueId")
+	action := s.Broadcaster.GetLiquidsoapPollAction(cueID, time.Now().UnixMilli())
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte(action))
+}
+
+func (s *Server) handleStreamM3U(w http.ResponseWriter, r *http.Request) {
+	st := s.Broadcaster.GetStationSettings()
+	proto := r.Header.Get("X-Forwarded-Proto")
+	if proto == "" {
+		if r.TLS != nil {
+			proto = "https"
+		} else {
+			proto = "http"
+		}
+	}
+	host := r.Host
+	if host == "" {
+		host = "127.0.0.1:8080"
+	}
+	name, _ := st["station_name"].(string)
+	if name == "" {
+		name = "Radio For All"
+	}
+	body := fmt.Sprintf("#EXTM3U\n#EXTINF:-1,%s\n%s://%s/stream\n", name, proto, host)
+	w.Header().Set("Content-Type", "audio/x-mpegurl; charset=utf-8")
+	w.Header().Set("Content-Disposition", `inline; filename="radio-for-all.m3u"`)
+	_, _ = w.Write([]byte(body))
+}
+
+func (s *Server) handleIcecastStreamProxy(w http.ResponseWriter, r *http.Request) {
+	st := s.Broadcaster.GetStationSettings()
+	rawIce, _ := st["icecast_stream_url"].(string)
+	var targetUrl string
+	if s.IcecastMgr != nil {
+		targetUrl = s.IcecastMgr.ResolveStreamURL(rawIce)
+	} else {
+		targetUrl = strings.TrimSpace(rawIce)
+		if targetUrl == "" {
+			targetUrl = strings.TrimSpace(os.Getenv("ICECAST_STREAM_URL"))
+		}
+		if targetUrl == "" {
+			targetUrl = "http://127.0.0.1:8000/radio.mp3"
+		}
+	}
+
+	parsed, err := url.Parse(targetUrl)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		writeError(w, http.StatusBadRequest, "Invalid Icecast stream URL")
+		return
+	}
+
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, parsed.String(), nil)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	req.Header.Set("Icy-MetaData", "0")
+	req.Header.Set("User-Agent", "RadioForAll-Relay/1.0")
+
+	client := &http.Client{
+		Transport: &http.Transport{
+			ResponseHeaderTimeout: 6 * time.Second,
+		},
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "Icecast broadcast stream is currently unavailable.")
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		writeError(w, http.StatusServiceUnavailable, fmt.Sprintf("Icecast stream returned HTTP %d", resp.StatusCode))
+		return
+	}
+
+	ct := resp.Header.Get("Content-Type")
+	if ct == "" {
+		ct = "audio/mpeg"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "no-store, no-cache")
+	w.Header().Set("Accept-Ranges", "none")
+	for _, h := range []string{"Icy-Name", "Icy-Genre", "Icy-Br", "Icy-Description"} {
+		if val := resp.Header.Get(h); val != "" {
+			w.Header().Set(h, val)
+		}
+	}
+	w.WriteHeader(http.StatusOK)
+
+	flusher, canFlush := w.(http.Flusher)
+	buf := make([]byte, 8192)
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return
+			}
+			if canFlush {
+				flusher.Flush()
+			}
+		}
+		if readErr != nil {
+			return
+		}
+	}
 }

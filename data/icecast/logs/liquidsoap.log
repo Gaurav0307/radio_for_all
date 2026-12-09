@@ -1,0 +1,1790 @@
+2026/12/09 09:38:08 >>> LOG START
+2026/12/09 09:38:01 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 09:38:01 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 09:38:01 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 09:38:01 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 09:38:08 [main:3] Standard library loaded in 6.13 seconds.
+2026/12/09 09:38:08 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 09:38:08 [frame:3] Video frame size set to: 1280x720
+2026/12/09 09:38:08 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 09:38:08 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 09:38:08 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 09:38:08 [sandbox:3] Sandboxing disabled
+2026/12/09 09:38:08 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 09:38:08 [startup:3] FFmpeg filters registration: 0.03s
+2026/12/09 09:38:08 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 09:38:08 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 09:38:08 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 09:38:08 [startup:3] Typechecking: 5.82s
+2026/12/09 09:38:08 [startup:3] Evaluation: 0.01s
+2026/12/09 09:38:08 [startup:3] Typechecking: 0.04s
+2026/12/09 09:38:08 [startup:3] Evaluation: 0.00s
+2026/12/09 09:38:08 [startup:3] Typechecking: 0.04s
+2026/12/09 09:38:08 [startup:3] Evaluation: 0.02s
+2026/12/09 09:38:08 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/data/icecast/radio.liq: 0.07s
+2026/12/09 09:38:08 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 09:38:08 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 09:38:08 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 09:38:08 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 09:38:08 [video.text:3] Using gd implementation
+2026/12/09 09:38:08 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 09:38:08 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 09:38:08 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:38:08 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:38:08 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:38:08 [mksafe:3] Switch to source.4.
+2026/12/09 09:38:08 [switch:3] Switch to standby.
+2026/12/09 09:38:08 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 09:38:08 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 09:38:08 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 09:38:08 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+2026/12/09 09:38:08 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 0).
+2026/12/09 09:38:08 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 09:38:08 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:08 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:13 [fail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:38:13 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:38:13 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:38:13 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:38:13 [lang:3] Synced UI now-playing track=214 cue=1796789288502-1 http=200
+2026/12/09 09:39:29 [main:3] Shutdown signal received.
+2026/12/09 09:39:29 [threads:3] Main loop exited
+2026/12/09 09:39:29 [main:3] Shutdown started!
+2026/12/09 09:39:29 [threads:3] Waiting for main threads to terminate...
+2026/12/09 09:39:29 [Radio_For_All_(Opus_HD):3] Closing connection...
+2026/12/09 09:39:29 [Radio_For_All:3] Closing connection...
+2026/12/09 09:39:29 [clock.main:3] Streaming loop stopped.
+2026/12/09 09:39:29 [threads:3] Main threads terminated.
+2026/12/09 09:39:29 [threads:3] Shutting down scheduler...
+2026/12/09 09:39:29 [threads:3] Scheduler shut down.
+2026/12/09 09:39:29 [main:3] Cleaning downloaded files...
+2026/12/09 09:39:29 [main:3] Freeing memory...
+2026/12/09 09:39:29 >>> LOG END
+2026/12/09 09:39:52 >>> LOG START
+2026/12/09 09:39:39 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 09:39:39 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 09:39:39 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 09:39:39 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 09:39:51 [main:3] Standard library loaded in 12.85 seconds.
+2026/12/09 09:39:52 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 09:39:52 [frame:3] Video frame size set to: 1280x720
+2026/12/09 09:39:52 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 09:39:52 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 09:39:52 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 09:39:52 [sandbox:3] Sandboxing disabled
+2026/12/09 09:39:52 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 09:39:52 [startup:3] FFmpeg filters registration: 0.04s
+2026/12/09 09:39:52 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 09:39:52 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 09:39:52 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 09:39:52 [startup:3] Typechecking: 12.33s
+2026/12/09 09:39:52 [startup:3] Evaluation: 0.03s
+2026/12/09 09:39:52 [startup:3] Typechecking: 0.08s
+2026/12/09 09:39:52 [startup:3] Evaluation: 0.01s
+2026/12/09 09:39:52 [startup:3] Typechecking: 0.07s
+2026/12/09 09:39:52 [startup:3] Evaluation: 0.04s
+2026/12/09 09:39:52 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/data/icecast/radio.liq: 0.11s
+2026/12/09 09:39:52 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 09:39:52 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 09:39:52 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:52 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 09:39:52 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 09:39:52 [video.text:3] Using gd implementation
+2026/12/09 09:39:52 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 09:39:52 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 09:39:52 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:39:52 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:39:52 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:39:52 [mksafe:3] Switch to source.4.
+2026/12/09 09:39:52 [switch:3] Switch to standby.
+2026/12/09 09:39:52 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 09:39:52 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 09:39:52 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 09:39:52 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+2026/12/09 09:39:53 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 0).
+2026/12/09 09:39:53 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 09:39:53 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:53 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:58 [fail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:39:58 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:39:58 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:39:58 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:39:58 [lang:3] Synced UI now-playing track=214 cue=1796789392732-3 http=200
+2026/12/09 09:40:43 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:40:43 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:40:43 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:40:43 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:40:43 [cross:3] Analysis: -23.375387dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:40:43 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:40:43 [crossfade:3] No transition: using default.
+2026/12/09 09:40:43 [cross_before_head:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:43 [cross_before:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:43 [buffer.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:43 [cross_after:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:43 [buffer.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:46 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 2).
+2026/12/09 09:40:46 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:40:46 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:40:46 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:40:46 [lang:3] Synced UI now-playing track=214 cue=1796789443893-5 http=200
+2026/12/09 09:40:47 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:40:47 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:40:47 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:40:47 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:40:47 [cross:3] Analysis: -18.842255dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:40:47 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:40:47 [crossfade:3] No transition: using default.
+2026/12/09 09:40:47 [cross_before_head.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:47 [cross_before.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:47 [buffer.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:47 [cross_after.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:47 [buffer.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:40:50 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 4).
+2026/12/09 09:40:50 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:40:50 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:40:50 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:40:50 [lang:3] Synced UI now-playing track=214 cue=1796789447894-7 http=200
+2026/12/09 09:41:01 [lang:3] Schedule/admin change detected — crossfading to active track
+[mp3 @ 0x79427c1cc480] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:41:01 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 09:41:01 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 09:41:01 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c1cc480] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0d70c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0d70c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:41:02 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 6).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c1cc480] stream 0, timescale not set
+2026/12/09 09:41:02 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:41:02 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:41:02 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c1cc480] stream 0, timescale not set
+2026/12/09 09:41:02 [cross:3] Analysis: -20.455579dB / -19.608533dB (2.44s / 2.44s)
+2026/12/09 09:41:02 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 09:41:02 [crossfade:3] No transition: using default.
+2026/12/09 09:41:02 [cross_before.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:02 [buffer.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:02 [cross_after.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:02 [buffer.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:04 [lang:3] Synced UI now-playing track=127 cue=1796789461982-9 http=200
+2026/12/09 09:41:05 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:41:06 [cross:3] Analysis: -nandB / -nandB (0.00s / 0.00s)
+2026/12/09 09:41:06 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:41:06 [crossfade:3] Old <= medium, new <= medium and |old-new| <= margin.
+2026/12/09 09:41:06 [crossfade:3] Old and new source are not too loud and close.
+2026/12/09 09:41:06 [crossfade:3] Transition: crossed, fade-in, fade-out.
+2026/12/09 09:41:06 [source.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [audio.add:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_in.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_scale.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [blank.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [cross_after.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [buffer.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_out.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_frame.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [cross_before.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [buffer.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [switch:3] Switch to standby with forgetful transition.
+2026/12/09 09:41:06 [fade_out.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_frame.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fail.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_in.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_scale.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [blank.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.6:3] Content type is {audio=pcm(stereo)}.
+[mp3 @ 0x79427c13d5c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:41:06 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 09:41:06 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 09:41:06 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c13d5c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0e8b00] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0e8b00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:41:06 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 8).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:41:06 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 09:41:06 [fade_out.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_frame.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_in.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [fade_scale.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [track_amplify.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [blank.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_metadata.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [on_track.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [replay_metadata.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:06 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:41:06 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:41:06 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:41:11 [fail.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:41:12 [lang:3] Synced UI now-playing track=127 cue=1796789466913-11 http=200
+2026/12/09 09:42:10 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+2026/12/09 09:42:10 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 9).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c13d5c0] stream 0, timescale not set
+2026/12/09 09:42:10 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:10 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:10 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:10 [cross:3] Analysis: -61.988079dB / -21.819770dB (2.52s / 2.52s)
+2026/12/09 09:42:10 [cross:3] Computing crossfade duration over overlapping 2.52s buffered data at start and end.
+2026/12/09 09:42:10 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 09:42:10 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 09:42:10 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 09:42:10 [source.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [audio.add.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [cross_after.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [buffer.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [cross_before.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [buffer.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:10 [cross_after_tail:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c13d5c0] stream 0, timescale not set
+2026/12/09 09:42:11 [lang:3] Synced UI now-playing track=211 cue=1796789466935-12 http=200
+2026/12/09 09:42:26 [lang:3] Schedule/admin change detected — crossfading to active track
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+2026/12/09 09:42:26 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:26 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:26 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+2026/12/09 09:42:26 [cross:3] Analysis: -17.413099dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:42:26 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:42:26 [crossfade:3] No transition: using default.
+2026/12/09 09:42:26 [cross_before_head.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:26 [cross_before.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:26 [buffer.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:26 [cross_after.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:26 [buffer.16:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c142e40] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c142e40] stream 0, timescale not set
+2026/12/09 09:42:28 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 11).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+2026/12/09 09:42:28 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:28 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:28 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:28 [lang:3] Synced UI now-playing track=211 cue=1796789546303-14 http=200
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0e8b00] stream 0, timescale not set
+2026/12/09 09:42:30 [lang:3] Schedule/admin change detected — crossfading to active track
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c142e40] stream 0, timescale not set
+2026/12/09 09:42:30 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:30 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:30 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c142e40] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a0980] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a0980] stream 0, timescale not set
+2026/12/09 09:42:30 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 13).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:42:30 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:30 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:30 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:30 [cross:3] Analysis: -20.306337dB / -13.216626dB (2.44s / 2.44s)
+2026/12/09 09:42:30 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 09:42:30 [crossfade:3] No transition: using default.
+2026/12/09 09:42:30 [cross_before.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:30 [buffer.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:30 [cross_after.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:30 [buffer.18:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:42:32 [lang:3] Synced UI now-playing track=211 cue=1796789550293-16 http=200
+2026/12/09 09:42:54 [lang:3] Schedule/admin change detected — crossfading to active track
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a0980] stream 0, timescale not set
+2026/12/09 09:42:54 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:54 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:54 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a0980] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+2026/12/09 09:42:54 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 15).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:42:54 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:54 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:54 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:54 [cross:3] Analysis: -10.818282dB / -12.068511dB (2.44s / 2.44s)
+2026/12/09 09:42:54 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 09:42:54 [crossfade:3] No transition: using default.
+2026/12/09 09:42:54 [cross_before.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:54 [buffer.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:54 [cross_after.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:54 [buffer.20:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:42:56 [lang:3] Synced UI now-playing track=211 cue=1796789574333-18 http=200
+2026/12/09 09:42:58 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:42:59 [cross:3] Analysis: -nandB / -nandB (0.00s / 0.00s)
+2026/12/09 09:42:59 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:42:59 [crossfade:3] Old <= medium, new <= medium and |old-new| <= margin.
+2026/12/09 09:42:59 [crossfade:3] Old and new source are not too loud and close.
+2026/12/09 09:42:59 [crossfade:3] Transition: crossed, fade-in, fade-out.
+2026/12/09 09:42:59 [source.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [audio.add.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_in.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_scale.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [blank.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [cross_after.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [buffer.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_out.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_frame.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [cross_before.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [buffer.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [switch:3] Switch to standby with forgetful transition.
+2026/12/09 09:42:59 [fade_out.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_frame.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fail.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_in.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_scale.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [blank.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.12:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+2026/12/09 09:42:59 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:42:59 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:42:59 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:42:59 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 17).
+2026/12/09 09:42:59 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 09:42:59 [fade_out.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_frame.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_in.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [fade_scale.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [track_amplify.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [blank.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_metadata.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [on_track.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:42:59 [replay_metadata.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:04 [fail.5:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+2026/12/09 09:43:04 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:04 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:43:04 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:04 [lang:3] Synced UI now-playing track=211 cue=1796789579261-20 http=200
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0b4c80] stream 0, timescale not set
+2026/12/09 09:43:06 [lang:3] Schedule/admin change detected — crossfading to active track
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:43:06 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:06 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:43:06 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:43:06 [cross:3] Analysis: -10.883629dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:43:06 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:43:06 [crossfade:3] No transition: using default.
+2026/12/09 09:43:06 [cross_before_head.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:06 [cross_before.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:06 [buffer.24:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:06 [cross_after.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:06 [buffer.25:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0967c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0967c0] stream 0, timescale not set
+2026/12/09 09:43:08 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 19).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:43:08 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:08 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:43:08 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:08 [lang:3] Synced UI now-playing track=211 cue=1796789586333-22 http=200
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:43:10 [lang:3] Schedule/admin change detected — crossfading to active track
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:43:10 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:10 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:43:10 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 09:43:10 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" (RID 21).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:43:10 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:10 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:43:10 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a": {audio=pcm(stereo)}
+2026/12/09 09:43:10 [cross:3] Analysis: -11.683196dB / -13.471370dB (2.44s / 2.44s)
+2026/12/09 09:43:10 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 09:43:10 [crossfade:3] No transition: using default.
+2026/12/09 09:43:10 [cross_before.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:10 [buffer.26:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:10 [cross_after.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:43:10 [buffer.27:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:43:12 [lang:3] Synced UI now-playing track=211 cue=1796789590335-24 http=200
+2026/12/09 09:46:04 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724819479-0aecc64292de.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 09:46:05 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" (RID 22).
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:46:05 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 09:46:05 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 09:46:05 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:46:05 [cross:3] Analysis: -30.773259dB / -53.439580dB (2.46s / 2.46s)
+2026/12/09 09:46:05 [cross:3] Computing crossfade duration over overlapping 2.46s buffered data at start and end.
+2026/12/09 09:46:05 [crossfade:3] No transition: using default.
+2026/12/09 09:46:05 [cross_before.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:46:05 [buffer.28:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:46:05 [cross_after.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:46:05 [buffer.30:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:46:05 [cross_after_tail.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:46:07 [lang:3] Synced UI now-playing track=212 cue=1796789590376-25 http=200
+2026/12/09 09:50:21 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724822542-235dc081cc62.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x79427c0cfd40] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0cfd40] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:50:21 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 23).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:50:21 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+2026/12/09 09:50:21 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:50:21 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+2026/12/09 09:50:21 [cross:3] Analysis: -69.556239dB / -20.688744dB (2.48s / 2.48s)
+2026/12/09 09:50:21 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 09:50:21 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 09:50:21 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 09:50:21 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 09:50:21 [source.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [audio.add.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [cross_after.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [buffer.33:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [cross_before.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [buffer.31:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:50:21 [cross_after_tail.3:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d70c0] stream 0, timescale not set
+2026/12/09 09:50:21 [lang:3] Synced UI now-playing track=127 cue=1796789765135-26 http=200
+2026/12/09 09:51:23 [lang:3] Schedule/admin change detected — crossfading to active track
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:51:23 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 09:51:23 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 09:51:23 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c117f00] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c117f00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 09:51:23 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 25).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:51:23 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+2026/12/09 09:51:23 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:51:23 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+2026/12/09 09:51:23 [cross:3] Analysis: -28.090955dB / -24.832499dB (2.44s / 2.44s)
+2026/12/09 09:51:23 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 09:51:23 [crossfade:3] No transition: using default.
+2026/12/09 09:51:23 [cross_before.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:23 [buffer.34:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:23 [cross_after.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:23 [buffer.35:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:51:26 [lang:3] Synced UI now-playing track=127 cue=1796790083775-28 http=200
+2026/12/09 09:51:27 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:51:28 [cross:3] Analysis: -nandB / -nandB (0.00s / 0.00s)
+2026/12/09 09:51:28 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:51:28 [crossfade:3] Old <= medium, new <= medium and |old-new| <= margin.
+2026/12/09 09:51:28 [crossfade:3] Old and new source are not too loud and close.
+2026/12/09 09:51:28 [crossfade:3] Transition: crossed, fade-in, fade-out.
+2026/12/09 09:51:28 [source.25:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [audio.add.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_in.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_scale.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [blank.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [cross_after.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [buffer.37:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_out.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_frame.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [cross_before.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [buffer.36:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [switch:3] Switch to standby with forgetful transition.
+2026/12/09 09:51:28 [fade_out.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_frame.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fail.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_in.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_scale.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [blank.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.18:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 09:51:28 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+2026/12/09 09:51:28 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 09:51:28 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d6d40] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0d6d40] stream 0, timescale not set
+2026/12/09 09:51:28 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796724827045-bda09e7c3722.m4a" (RID 27).
+2026/12/09 09:51:28 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 09:51:28 [fade_out.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_frame.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_in.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [fade_scale.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [track_amplify.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [blank.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_metadata.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [on_track.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:28 [replay_metadata.33:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:33 [fail.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:51:33 [lang:3] Synced UI now-playing track=213 cue=1796790088715-30 http=200
+2026/12/09 09:51:33 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:51:33 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:51:33 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:55:28 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:55:28 [cross:3] Analysis: -15.898900dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:55:28 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:55:28 [crossfade:3] No transition: using default.
+2026/12/09 09:55:28 [cross_before_head.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:28 [cross_before.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:28 [buffer.39:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:28 [cross_after.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:28 [buffer.40:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:28 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:55:28 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:55:28 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:55:31 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 29).
+2026/12/09 09:55:31 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:55:31 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:55:31 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:55:31 [lang:3] Synced UI now-playing track=214 cue=1796790328700-32 http=200
+2026/12/09 09:55:32 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:55:32 [cross:3] Analysis: -17.973623dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:55:32 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:55:32 [crossfade:3] No transition: using default.
+2026/12/09 09:55:32 [cross_before_head.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:32 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:55:32 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:55:32 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:55:32 [cross_before.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:32 [buffer.42:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:32 [cross_after.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:32 [buffer.43:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:55:35 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 31).
+2026/12/09 09:55:35 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:55:35 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:55:35 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:55:35 [lang:3] Synced UI now-playing track=214 cue=1796790332698-34 http=200
+2026/12/09 09:56:10 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:56:10 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:56:10 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:56:10 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:56:10 [cross:3] Analysis: -23.806388dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:56:10 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:56:10 [crossfade:3] No transition: using default.
+2026/12/09 09:56:10 [cross_before_head.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:10 [cross_before.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:10 [buffer.45:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:10 [cross_after.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:10 [buffer.46:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:13 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 33).
+2026/12/09 09:56:13 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:56:13 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:56:13 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:56:13 [lang:3] Synced UI now-playing track=214 cue=1796790370853-36 http=200
+2026/12/09 09:56:14 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 09:56:14 [cross:3] Analysis: -20.885271dB / -nandB (2.44s / 0.00s)
+2026/12/09 09:56:14 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 09:56:14 [crossfade:3] No transition: using default.
+2026/12/09 09:56:14 [cross_before_head.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:14 [cross_before.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:14 [buffer.48:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:14 [cross_after.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:14 [buffer.49:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 09:56:14 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:56:14 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 09:56:14 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a": {audio=pcm(stereo)}
+2026/12/09 09:56:17 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796739836243-dd4f7888b6dd.m4a" (RID 35).
+2026/12/09 09:56:17 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:56:17 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 09:56:17 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 09:56:17 [lang:3] Synced UI now-playing track=214 cue=1796790374856-38 http=200
+2026/12/09 10:00:01 [lang:3] Schedule/admin change detected — crossfading to active track
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:00:01 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:00:01 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:00:01 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:00:01 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 37).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 10:00:01 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823331-ceb4ba736f5c.m4a": {audio=pcm(stereo)}
+2026/12/09 10:00:01 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823331-ceb4ba736f5c.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:00:01 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823331-ceb4ba736f5c.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0df880] stream 0, timescale not set
+2026/12/09 10:00:01 [cross:3] Analysis: -18.646392dB / -19.932596dB (2.44s / 2.44s)
+2026/12/09 10:00:01 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 10:00:01 [crossfade:3] No transition: using default.
+2026/12/09 10:00:01 [cross_before.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:00:01 [buffer.50:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:00:01 [cross_after.20:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:00:01 [buffer.51:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:00:03 [lang:3] Synced UI now-playing track=127 cue=1796790601501-40 http=200
+2026/12/09 10:01:07 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+2026/12/09 10:01:08 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823331-ceb4ba736f5c.m4a" (RID 38).
+2026/12/09 10:01:08 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 10:01:08 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 10:01:08 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3": {audio=pcm(stereo)}
+2026/12/09 10:01:08 [cross:3] Analysis: -62.390485dB / -infdB (2.45s / 2.47s)
+2026/12/09 10:01:08 [cross:3] Computing crossfade duration over overlapping 2.45s buffered data at start and end.
+2026/12/09 10:01:08 [crossfade:3] No transition: using default.
+2026/12/09 10:01:08 [cross_before.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:01:08 [buffer.52:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:01:08 [cross_after.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:01:08 [buffer.54:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:01:08 [cross_after_tail.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:01:10 [lang:3] Synced UI now-playing track=159 cue=1796790601536-41 http=200
+2026/12/09 10:05:11 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823331-ceb4ba736f5c.m4a" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:05:12 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" (RID 39).
+[mp3float @ 0x79427c0de780] Could not update timestamps for skipped samples.
+[mp3 @ 0x79427c0cfd40] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:05:12 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823636-e165f8fc7e20.mp3": {audio=pcm(stereo)}
+2026/12/09 10:05:12 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823636-e165f8fc7e20.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:05:12 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823636-e165f8fc7e20.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0cfd40] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:05:12 [cross:3] Analysis: -62.417491dB / -10.173331dB (2.46s / 2.50s)
+2026/12/09 10:05:12 [cross:3] Computing crossfade duration over overlapping 2.46s buffered data at start and end.
+2026/12/09 10:05:12 [crossfade:3] No transition: using default.
+2026/12/09 10:05:12 [cross_before.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:05:12 [buffer.55:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:05:12 [cross_after.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:05:12 [buffer.57:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:05:12 [cross_after_tail.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:05:14 [lang:3] Synced UI now-playing track=160 cue=1796790668455-42 http=200
+[mp3float @ 0x79427c0de780] Could not update timestamps for discarded samples.
+2026/12/09 10:09:30 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823351-ed00f9503a4e.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:09:30 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823636-e165f8fc7e20.mp3" (RID 40).
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:09:30 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:09:30 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:09:30 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:09:30 [cross:3] Analysis: -94.526824dB / -63.556892dB (2.49s / 2.51s)
+2026/12/09 10:09:30 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 10:09:30 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:09:30 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:09:30 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:09:30 [source.30:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [audio.add.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [cross_after.23:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [buffer.60:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [cross_before.23:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [buffer.58:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [cross_after_tail.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:09:30 [lang:3] Synced UI now-playing track=161 cue=1796790912456-43 http=200
+2026/12/09 10:14:13 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823636-e165f8fc7e20.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:14:14 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 41).
+2026/12/09 10:14:14 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823693-5177e16cdb02.mp3": {audio=pcm(stereo)}
+2026/12/09 10:14:14 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823693-5177e16cdb02.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 10:14:14 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823693-5177e16cdb02.mp3": {audio=pcm(stereo)}
+2026/12/09 10:14:14 [cross:3] Analysis: -44.287116dB / -20.331702dB (2.49s / 2.51s)
+2026/12/09 10:14:14 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 10:14:14 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:14:14 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:14:14 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:14:14 [source.31:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [audio.add.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [cross_after.24:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [buffer.63:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [cross_before.24:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [buffer.61:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [cross_after_tail.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:14:14 [lang:3] Synced UI now-playing track=127 cue=1796791170627-44 http=200
+2026/12/09 10:15:19 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:15:20 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823693-5177e16cdb02.mp3" (RID 42).
+[mp3float @ 0x79427c0de780] Could not update timestamps for skipped samples.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 10:15:20 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823746-def1cbbff21a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:15:20 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823746-def1cbbff21a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:15:20 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823746-def1cbbff21a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:15:20 [cross:3] Analysis: -41.522496dB / -12.061115dB (2.44s / 2.48s)
+2026/12/09 10:15:20 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 10:15:20 [crossfade:3] No transition: using default.
+2026/12/09 10:15:20 [cross_before.25:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:15:20 [buffer.64:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:15:20 [cross_after.25:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:15:20 [buffer.66:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:15:20 [cross_after_tail.8:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 10:15:22 [lang:3] Synced UI now-playing track=162 cue=1796791454418-45 http=200
+[mp3float @ 0x79427c0de780] Could not update timestamps for discarded samples.
+2026/12/09 10:20:14 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823693-5177e16cdb02.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+2026/12/09 10:20:14 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823746-def1cbbff21a.m4a" (RID 43).
+2026/12/09 10:20:14 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823768-c3a4d392eb33.mp3": {audio=pcm(stereo)}
+2026/12/09 10:20:14 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823768-c3a4d392eb33.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: png, 384x384, rgb24}
+2026/12/09 10:20:14 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823768-c3a4d392eb33.mp3": {audio=pcm(stereo)}
+2026/12/09 10:20:14 [cross:3] Analysis: -91.568200dB / -infdB (2.51s / 2.53s)
+2026/12/09 10:20:14 [cross:3] Computing crossfade duration over overlapping 2.51s buffered data at start and end.
+2026/12/09 10:20:14 [crossfade:3] No transition: using default.
+2026/12/09 10:20:14 [cross_before.26:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:20:14 [buffer.67:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:20:14 [cross_after.26:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:20:14 [buffer.69:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:20:14 [cross_after_tail.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:20:17 [lang:3] Synced UI now-playing track=163 cue=1796791520414-46 http=200
+2026/12/09 10:24:45 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823746-def1cbbff21a.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3float @ 0x79427c0de780] 2026/12/09 10:24:45 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823768-c3a4d392eb33.mp3" (RID 44).
+Could not update timestamps for skipped samples.
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:24:45 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:24:45 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:24:45 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x79427c0df880] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:24:45 [cross:3] Analysis: -76.635303dB / -16.689477dB (2.49s / 2.51s)
+2026/12/09 10:24:45 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 10:24:45 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:24:45 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:24:45 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:24:45 [source.32:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [audio.add.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [cross_after.27:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [buffer.72:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [cross_before.27:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [buffer.70:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [cross_after_tail.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:24:45 [lang:3] Synced UI now-playing track=164 cue=1796791814653-47 http=200
+2026/12/09 10:28:33 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823768-c3a4d392eb33.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x79427c0a1440] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:28:33 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 45).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 10:28:33 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a": {audio=pcm(stereo)}
+2026/12/09 10:28:33 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:28:33 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0cfd40] stream 0, timescale not set
+2026/12/09 10:28:33 [cross:3] Analysis: -44.373665dB / -20.588826dB (2.47s / 2.49s)
+2026/12/09 10:28:33 [cross:3] Computing crossfade duration over overlapping 2.47s buffered data at start and end.
+2026/12/09 10:28:33 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:28:33 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:28:33 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:28:33 [source.33:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [audio.add.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [cross_after.28:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [buffer.75:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [cross_before.28:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [buffer.73:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [cross_after_tail.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:28:33 [lang:3] Synced UI now-playing track=127 cue=1796792085818-48 http=200
+2026/12/09 10:29:39 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x79427c0a1440] stream 0, timescale not set
+2026/12/09 10:29:39 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a" (RID 46).
+2026/12/09 10:29:39 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a": {audio=pcm(stereo)}
+2026/12/09 10:29:39 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:29:39 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a": {audio=pcm(stereo)}
+2026/12/09 10:29:39 [cross:3] Analysis: -37.522490dB / -28.506296dB (2.48s / 2.52s)
+2026/12/09 10:29:39 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 10:29:39 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:29:39 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:29:39 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:29:39 [source.34:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [audio.add.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [cross_after.29:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [buffer.78:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [cross_before.29:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [buffer.76:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [cross_after_tail.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:29:39 [lang:3] Synced UI now-playing track=165 cue=1796792313734-49 http=200
+2026/12/09 10:30:29 [main:3] Shutdown signal received.
+2026/12/09 10:30:29 [threads:1] Shutdown called twice with different exit conditions! Last call takes precedence.
+2026/12/09 10:30:29 [main:2] Shutdown signal received. Send another time for a hard shutdown.
+2026/12/09 10:30:29 [threads:3] Main loop exited
+2026/12/09 10:30:29 [main:3] Shutdown started!
+2026/12/09 10:30:29 [threads:3] Waiting for main threads to terminate...
+2026/12/09 10:30:29 [Radio_For_All:3] Closing connection...
+2026/12/09 10:30:29 [Radio_For_All_(Opus_HD):3] Closing connection...
+2026/12/09 10:30:29 [clock.main:3] Streaming loop stopped.
+2026/12/09 10:30:29 [threads:3] Main threads terminated.
+2026/12/09 10:30:29 [threads:3] Shutting down scheduler...
+2026/12/09 10:30:29 [threads:3] Scheduler shut down.
+2026/12/09 10:30:29 [main:3] Cleaning downloaded files...
+2026/12/09 10:30:29 [main:3] Freeing memory...
+2026/12/09 10:30:29 >>> LOG END
+2026/12/09 10:32:00 >>> LOG START
+2026/12/09 10:31:54 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 10:31:54 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 10:31:54 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 10:31:54 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 10:32:00 [main:3] Standard library loaded in 5.69 seconds.
+2026/12/09 10:32:00 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 10:32:00 [frame:3] Video frame size set to: 1280x720
+2026/12/09 10:32:00 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 10:32:00 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 10:32:00 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 10:32:00 [sandbox:3] Sandboxing disabled
+2026/12/09 10:32:00 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 10:32:00 [startup:3] FFmpeg filters registration: 0.02s
+2026/12/09 10:32:00 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 10:32:00 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 10:32:00 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 10:32:00 [startup:3] Typechecking: 5.42s
+2026/12/09 10:32:00 [startup:3] Evaluation: 0.01s
+2026/12/09 10:32:00 [startup:3] Typechecking: 0.04s
+2026/12/09 10:32:00 [startup:3] Evaluation: 0.00s
+2026/12/09 10:32:00 [startup:3] Typechecking: 0.04s
+2026/12/09 10:32:00 [startup:3] Evaluation: 0.02s
+2026/12/09 10:32:00 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/broadcast/radio.liq: 0.06s
+2026/12/09 10:32:00 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 10:32:00 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 10:32:00 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 10:32:00 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 10:32:00 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 10:32:00 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 10:32:00 [video.text:3] Using gd implementation
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7caba8005380] stream 0, timescale not set
+2026/12/09 10:32:00 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a": {audio=pcm(stereo)}
+2026/12/09 10:32:00 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:32:00 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7caba8005380] stream 0, timescale not set
+2026/12/09 10:32:00 [mksafe:3] Switch to source.4.
+2026/12/09 10:32:00 [switch:3] Switch to standby.
+2026/12/09 10:32:00 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 10:32:00 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 10:32:00 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 10:32:00 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7cabb00822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7cabb00822c0] stream 0, timescale not set
+2026/12/09 10:32:00 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a" (RID 0).
+2026/12/09 10:32:00 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 10:32:00 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:00 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:05 [fail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:32:05 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a": {audio=pcm(stereo)}
+2026/12/09 10:32:05 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:32:05 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a": {audio=pcm(stereo)}
+2026/12/09 10:32:05 [lang:3] Synced UI now-playing track=165 cue=1796792520571-1 http=200
+2026/12/09 10:34:59 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823799-696880165213.m4a" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:34:59 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a" (RID 1).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7caba8005380] stream 0, timescale not set
+2026/12/09 10:35:00 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823833-39fd553cb2c9.m4a": {audio=pcm(stereo)}
+2026/12/09 10:35:00 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823833-39fd553cb2c9.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:35:00 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823833-39fd553cb2c9.m4a": {audio=pcm(stereo)}
+2026/12/09 10:35:00 [cross:3] Analysis: -58.633692dB / -34.744632dB (2.47s / 2.49s)
+2026/12/09 10:35:00 [cross:3] Computing crossfade duration over overlapping 2.47s buffered data at start and end.
+2026/12/09 10:35:00 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:35:00 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:35:00 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:35:00 [source.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [audio.add:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [cross_after:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [buffer.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [cross_before:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [buffer:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:35:00 [cross_after_tail:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7caba8005380] stream 0, timescale not set
+2026/12/09 10:35:00 [lang:3] Synced UI now-playing track=166 cue=1796792525691-2 http=200
+2026/12/09 10:38:34 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823817-ef7fc5bcaadc.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7cabb00822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x7cabb00822c0] stream 0, timescale not set
+2026/12/09 10:38:35 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823833-39fd553cb2c9.m4a" (RID 2).
+[mp3 @ 0x7caba4004c00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:38:35 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:38:35 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:38:35 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x7caba4004c00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:38:35 [cross:3] Analysis: -51.043233dB / -16.582374dB (2.48s / 2.52s)
+2026/12/09 10:38:35 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 10:38:35 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:38:35 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:38:35 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:38:35 [source.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [audio.add.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [cross_after.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [buffer.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [cross_before.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [buffer.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [cross_after_tail.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:38:35 [lang:3] Synced UI now-playing track=167 cue=1796792699973-3 http=200
+2026/12/09 10:42:58 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823833-39fd553cb2c9.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x7cabb00822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x7cabb00822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:42:59 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 3).
+2026/12/09 10:42:59 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:42:59 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:42:59 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:42:59 [cross:3] Analysis: -48.773192dB / -20.328048dB (2.45s / 2.47s)
+2026/12/09 10:42:59 [cross:3] Computing crossfade duration over overlapping 2.45s buffered data at start and end.
+2026/12/09 10:42:59 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:42:59 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:42:59 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:42:59 [source.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [audio.add.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [cross_after.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [buffer.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [cross_before.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [buffer.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [cross_after_tail.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:42:59 [lang:3] Synced UI now-playing track=127 cue=1796792915129-4 http=200
+2026/12/09 10:43:42 [lang:3] Schedule/admin change detected — crossfading to active track
+[mp3 @ 0x7caba4004c00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:43:42 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:42 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:43:42 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x7caba4004c00] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x7cabb0087200] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x7cabb0087200] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:43:42 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 5).
+2026/12/09 10:43:42 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:42 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:43:42 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:42 [cross:3] Analysis: -17.174382dB / -16.502846dB (2.44s / 2.44s)
+2026/12/09 10:43:42 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 10:43:42 [crossfade:3] No transition: using default.
+2026/12/09 10:43:42 [cross_before.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:42 [buffer.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:42 [cross_after.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:42 [buffer.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:44 [lang:3] Synced UI now-playing track=127 cue=1796793222415-6 http=200
+2026/12/09 10:43:46 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 10:43:47 [cross:3] Analysis: -nandB / -nandB (0.00s / 0.00s)
+2026/12/09 10:43:47 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 10:43:47 [crossfade:3] Old <= medium, new <= medium and |old-new| <= margin.
+2026/12/09 10:43:47 [crossfade:3] Old and new source are not too loud and close.
+2026/12/09 10:43:47 [crossfade:3] Transition: crossed, fade-in, fade-out.
+2026/12/09 10:43:47 [source.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [audio.add.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_in.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_scale.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [blank.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [cross_after.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [buffer.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_out.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_frame.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [cross_before.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [buffer.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [switch:3] Switch to standby with forgetful transition.
+2026/12/09 10:43:47 [fade_out.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_frame.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fail.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_in.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_scale.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [blank.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.6:3] Content type is {audio=pcm(stereo)}.
+[mp3 @ 0x7cabb00822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:43:47 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:47 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:43:47 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x7cabb00822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x7cabb00b1100] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x7cabb00b1100] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:43:47 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 7).
+2026/12/09 10:43:47 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 10:43:47 [fade_out.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_frame.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_in.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [fade_scale.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [track_amplify.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [blank.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_metadata.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [on_track.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:47 [replay_metadata.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:52 [fail.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:43:52 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:52 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:43:52 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:43:52 [lang:3] Synced UI now-playing track=127 cue=1796793227329-8 http=200
+2026/12/09 10:44:11 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:44:12 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" (RID 8).
+[mp3float @ 0x7cabb0b71a00] Could not update timestamps for skipped samples.
+2026/12/09 10:44:12 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:12 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: png, 309x309, rgb24}
+2026/12/09 10:44:12 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:12 [cross:3] Analysis: -61.996102dB / -18.586016dB (2.48s / 2.48s)
+2026/12/09 10:44:12 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 10:44:12 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:44:12 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:44:12 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:44:12 [source.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [audio.add.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [cross_after.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [buffer.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [cross_before.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [buffer.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [cross_after_tail.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:12 [lang:3] Synced UI now-playing track=168 cue=1796793232414-9 http=200
+2026/12/09 10:44:30 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 10:44:30 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:30 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:44:30 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:30 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" (RID 10).
+2026/12/09 10:44:30 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:30 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: png, 309x309, rgb24}
+2026/12/09 10:44:30 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:44:30 [cross:3] Analysis: -13.663138dB / -12.051919dB (2.44s / 2.44s)
+2026/12/09 10:44:30 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 10:44:30 [crossfade:3] No transition: using default.
+2026/12/09 10:44:30 [cross_before.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:30 [buffer.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:30 [cross_after.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:30 [buffer.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:44:33 [lang:3] Synced UI now-playing track=168 cue=1796793270527-11 http=200
+[mp3float @ 0x7cabb00a5a00] Could not update timestamps for discarded samples.
+2026/12/09 10:47:17 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823861-d85817cd0f74.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:47:18 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3" (RID 11).
+[mp3float @ 0x7cabb00fd740] Could not update timestamps for skipped samples.
+2026/12/09 10:47:18 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:47:18 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:47:18 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:47:18 [cross:3] Analysis: -55.707165dB / -21.850504dB (2.48s / 2.52s)
+2026/12/09 10:47:18 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 10:47:18 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:47:18 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:47:18 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:47:18 [source.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [audio.add.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [cross_after.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [buffer.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [cross_before.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [buffer.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [cross_after_tail.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:47:18 [lang:3] Synced UI now-playing track=169 cue=1796793270583-12 http=200
+2026/12/09 10:48:06 [main:3] Shutdown signal received.
+2026/12/09 10:48:06 [threads:3] Main loop exited
+2026/12/09 10:48:06 [main:3] Shutdown started!
+2026/12/09 10:48:06 [threads:3] Waiting for main threads to terminate...
+2026/12/09 10:48:06 [threads:1] Shutdown called twice with different exit conditions! Last call takes precedence.
+2026/12/09 10:48:06 [main:2] Shutdown signal received. Send another time for a hard shutdown.
+2026/12/09 10:48:06 [Radio_For_All_(Opus_HD):3] Closing connection...
+2026/12/09 10:48:06 [Radio_For_All:3] Closing connection...
+2026/12/09 10:48:06 [clock.main:3] Streaming loop stopped.
+2026/12/09 10:48:06 [threads:3] Main threads terminated.
+2026/12/09 10:48:06 [threads:3] Shutting down scheduler...
+2026/12/09 10:48:06 [threads:3] Scheduler shut down.
+2026/12/09 10:48:06 [main:3] Cleaning downloaded files...
+2026/12/09 10:48:27 >>> LOG START
+2026/12/09 10:48:16 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 10:48:16 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 10:48:16 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 10:48:16 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 10:48:27 [main:3] Standard library loaded in 10.94 seconds.
+2026/12/09 10:48:27 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 10:48:27 [frame:3] Video frame size set to: 1280x720
+2026/12/09 10:48:27 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 10:48:27 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 10:48:27 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 10:48:27 [sandbox:3] Sandboxing disabled
+2026/12/09 10:48:27 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 10:48:27 [startup:3] FFmpeg filters registration: 0.04s
+2026/12/09 10:48:27 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 10:48:27 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 10:48:27 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 10:48:27 [startup:3] Typechecking: 10.49s
+2026/12/09 10:48:27 [startup:3] Evaluation: 0.02s
+2026/12/09 10:48:27 [startup:3] Typechecking: 0.07s
+2026/12/09 10:48:27 [startup:3] Evaluation: 0.00s
+2026/12/09 10:48:27 [startup:3] Typechecking: 0.06s
+2026/12/09 10:48:27 [startup:3] Evaluation: 0.03s
+2026/12/09 10:48:27 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/data/icecast/radio.liq: 0.10s
+2026/12/09 10:48:27 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 10:48:27 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 10:48:27 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 10:48:27 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 10:48:27 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 10:48:27 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 10:48:27 [video.text:3] Using gd implementation
+2026/12/09 10:48:27 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:48:27 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: png, 309x309, rgb24}
+2026/12/09 10:48:27 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3": {audio=pcm(stereo)}
+2026/12/09 10:48:27 [mksafe:3] Switch to source.4.
+2026/12/09 10:48:27 [switch:3] Switch to standby.
+2026/12/09 10:48:27 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 10:48:27 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 10:48:27 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 10:48:27 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+2026/12/09 10:48:27 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823894-37a667395126.mp3" (RID 0).
+2026/12/09 10:48:27 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 10:48:27 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:27 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:32 [fail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:48:32 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:48:32 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:48:32 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:48:32 [lang:3] Synced UI now-playing track=169 cue=1796793507741-1 http=200
+2026/12/09 10:51:47 [main:3] Shutdown signal received.
+2026/12/09 10:51:47 [threads:3] Main loop exited
+2026/12/09 10:51:47 [main:3] Shutdown started!
+2026/12/09 10:51:47 [threads:3] Waiting for main threads to terminate...
+2026/12/09 10:51:47 [Radio_For_All_(Opus_HD):3] Closing connection...
+2026/12/09 10:51:47 [Radio_For_All:3] Closing connection...
+2026/12/09 10:51:47 [clock.main:3] Streaming loop stopped.
+2026/12/09 10:51:47 [threads:3] Main threads terminated.
+2026/12/09 10:51:47 [threads:3] Shutting down scheduler...
+2026/12/09 10:52:14 >>> LOG START
+2026/12/09 10:52:04 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 10:52:04 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 10:52:04 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 10:52:04 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 10:52:14 [main:3] Standard library loaded in 9.12 seconds.
+2026/12/09 10:52:14 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 10:52:14 [frame:3] Video frame size set to: 1280x720
+2026/12/09 10:52:14 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 10:52:14 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 10:52:14 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 10:52:14 [sandbox:3] Sandboxing disabled
+2026/12/09 10:52:14 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 10:52:14 [startup:3] FFmpeg filters registration: 0.03s
+2026/12/09 10:52:14 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 10:52:14 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 10:52:14 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 10:52:14 [startup:3] Typechecking: 8.71s
+2026/12/09 10:52:14 [startup:3] Evaluation: 0.02s
+2026/12/09 10:52:14 [startup:3] Typechecking: 0.06s
+2026/12/09 10:52:14 [startup:3] Evaluation: 0.01s
+2026/12/09 10:52:14 [startup:3] Typechecking: 0.07s
+2026/12/09 10:52:14 [startup:3] Evaluation: 0.03s
+2026/12/09 10:52:14 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/data/icecast/radio.liq: 0.11s
+2026/12/09 10:52:14 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 10:52:14 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 10:52:14 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 10:52:14 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 10:52:14 [video.text:3] Using gd implementation
+2026/12/09 10:52:14 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 10:52:14 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 10:52:14 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:14 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:14 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:14 [mksafe:3] Switch to source.4.
+2026/12/09 10:52:14 [switch:3] Switch to standby.
+2026/12/09 10:52:14 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" (RID 0).
+2026/12/09 10:52:14 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 10:52:14 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:14 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 10:52:14 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 10:52:14 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 10:52:14 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+[mp3 @ 0x724498005400] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:15 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:52:15 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:15 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x724498005400] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:19 [fail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:19 [lang:3] Synced UI now-playing track=170 cue=1796793734696-3 http=200
+2026/12/09 10:52:47 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 10:52:47 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:47 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:47 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:47 [cross:3] Analysis: -17.738153dB / -nandB (2.44s / 0.00s)
+2026/12/09 10:52:47 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 10:52:47 [crossfade:3] No transition: using default.
+2026/12/09 10:52:47 [cross_before_head:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:47 [cross_before:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:47 [buffer.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:47 [cross_after:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:47 [buffer.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:50 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" (RID 2).
+[mp3 @ 0x724494004e00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:50 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:52:50 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:50 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x724494004e00] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:50 [lang:3] Synced UI now-playing track=170 cue=1796793767939-5 http=200
+2026/12/09 10:52:51 [lang:3] Schedule/admin change detected — crossfading to active track
+2026/12/09 10:52:51 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:51 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:51 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:52:51 [cross:3] Analysis: -16.627948dB / -nandB (2.44s / 0.00s)
+2026/12/09 10:52:51 [cross:3] Computing crossfade duration over overlapping 0.00s buffered data at start and end.
+2026/12/09 10:52:51 [crossfade:3] No transition: using default.
+2026/12/09 10:52:51 [cross_before_head.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:51 [cross_before.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:51 [buffer.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:51 [cross_after.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:51 [buffer.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:52:54 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" (RID 4).
+[mp3 @ 0x724494270340] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:54 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:52:54 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:52:54 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x724494270340] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:52:54 [lang:3] Synced UI now-playing track=170 cue=1796793771938-7 http=200
+2026/12/09 10:53:43 [main:3] Shutdown signal received.
+2026/12/09 10:53:43 [threads:3] Main loop exited
+2026/12/09 10:53:43 [main:3] Shutdown started!
+2026/12/09 10:53:43 [threads:3] Waiting for main threads to terminate...
+2026/12/09 10:53:43 [Radio_For_All_(Opus_HD):3] Closing connection...
+2026/12/09 10:53:43 [Radio_For_All:3] Closing connection...
+2026/12/09 10:53:43 [clock.main:3] Streaming loop stopped.
+2026/12/09 10:53:43 [threads:3] Main threads terminated.
+2026/12/09 10:53:43 [threads:3] Shutting down scheduler...
+2026/12/09 10:53:43 [threads:3] Scheduler shut down.
+2026/12/09 10:53:43 [main:3] Cleaning downloaded files...
+2026/12/09 10:53:43 [main:3] Freeing memory...
+2026/12/09 10:53:43 >>> LOG END
+2026/12/09 10:54:43 >>> LOG START
+2026/12/09 10:54:34 [ffmpeg.filter.bitstream:3] No valid mode found for filter pgs_frame_merge!
+2026/12/09 10:54:34 [main:3] Liquidsoap 2.2.4-1+dev
+2026/12/09 10:54:34 [main:3] Using: alsa=0.3.0 angstrom=0.16.0 ao=0.2.4 bigarray=[distributed with Ocaml] bigstringaf=0.9.1 bjack=0.1.6 bytes=[distributed with OCaml 4.02 or above] camlimages.all_formats=4.2.6 camlimages.core=5.0.4 camlimages.exif=5.0.4 camlimages.gif=5.0.4 camlimages.jpeg=5.0.4 camlimages.png=5.0.4 camlimages.tiff=5.0.4 camlimages.xpm=5.0.4 camlp-streams camomile.lib=2.0 cry=1.0.3 curl=0.9.2 dssi=0.1.5 dtools=0.4.5 dune-build-info=3.14.0 dune-private-libs.dune-section=3.14.0 dune-site=3.14.0 dune-site.private=3.14.0 duppy=0.9.4 faad=0.5.1 ffmpeg-av=1.1.11 ffmpeg-avcodec=1.1.11 ffmpeg-avdevice=1.1.11 ffmpeg-avfilter=1.1.11 ffmpeg-avutil=1.1.11 ffmpeg-swresample=1.1.11 ffmpeg-swscale=1.1.11 fileutils flac=0.5.0 flac.decoder=0.5.0 flac.ogg=0.5.0 frei0r=0.1.2 gd=0.5.1 gen=1.1 graphics=5.1.2 inotify=2.0-62-g5e58536 ladspa=0.2.2 lame=0.3.7 liquidsoap-lang=2.2.4-1 liquidsoap-lang.console=2.2.4-1 liquidsoap_alsa liquidsoap_ao liquidsoap_bjack liquidsoap_builtins liquidsoap_camlimages liquidsoap_core liquidsoap_dssi liquidsoap_faad liquidsoap_ffmpeg liquidsoap_flac liquidsoap_frei0r liquidsoap_gd liquidsoap_graphics liquidsoap_ladspa liquidsoap_lame liquidsoap_lo liquidsoap_mad liquidsoap_ogg liquidsoap_ogg_flac liquidsoap_optionals liquidsoap_opus liquidsoap_oss liquidsoap_portaudio liquidsoap_pulseaudio liquidsoap_runtime liquidsoap_samplerate liquidsoap_shine liquidsoap_soundtouch liquidsoap_speex liquidsoap_ssl liquidsoap_taglib liquidsoap_theora liquidsoap_vorbis liquidsoap_xmlplaylist lo=0.2.0 mad=0.5.2 magic-mime=1.3.1 menhirLib=20231231 metadata=0.3.0 mm=0.8.5 mm.audio=0.8.5 mm.base=0.8.5 mm.image=0.8.5 mm.midi=0.8.5 mm.video=0.8.5 ogg=0.7.4 ogg.decoder=0.7.4 opus=0.2.2 opus.decoder=0.2.2 pcre=7.5.0 portaudio=0.2.3 pulseaudio=0.1.5 re=1.11.0 samplerate=0.1.6 sedlex=3.2 seq=[distributed with OCaml 4.07 or above] shine=0.2.3 soundtouch=0.1.9 speex=0.4.1 speex.decoder=0.4.1 ssl=0.7.0 stdlib-shims=[distributed with OCaml 4.07 or above] str=[distributed with Ocaml] stringext=1.6.0 syslog=2.0.2 taglib=0.3.10 theora=0.4.0 theora.decoder=0.4.0 threads=[distributed with Ocaml] threads.posix=[internal] unix=[distributed with Ocaml] uri=4.4.0 vorbis=0.8.0 vorbis.decoder=0.8.0 xmlm=1.4.0 xmlplaylist=0.1.5
+2026/12/09 10:54:34 [clock:3] Using builtin (low-precision) implementation for latency control
+2026/12/09 10:54:43 [main:3] Standard library loaded in 8.66 seconds.
+2026/12/09 10:54:43 [frame:3] Using 44100Hz audio, 25Hz video, 44100Hz main.
+2026/12/09 10:54:43 [frame:3] Video frame size set to: 1280x720
+2026/12/09 10:54:43 [frame:3] Frame size must be a multiple of 1764 ticks = 1764 audio samples = 1 video samples.
+2026/12/09 10:54:43 [frame:3] Targeting 'frame.duration': 0.04s = 1764 audio samples = 1764 ticks.
+2026/12/09 10:54:43 [frame:3] Frames last 0.04s = 1764 audio samples = 1 video samples = 1764 ticks.
+2026/12/09 10:54:43 [sandbox:3] Sandboxing disabled
+2026/12/09 10:54:43 [startup:3] DSSI plugins registration: 0.00s
+2026/12/09 10:54:43 [startup:3] FFmpeg filters registration: 0.03s
+2026/12/09 10:54:43 [startup:3] FFmpeg bitstream filters registration: 0.00s
+2026/12/09 10:54:43 [startup:3] Frei0r plugin registration: 0.00s
+2026/12/09 10:54:43 [startup:3] LADSPA plugins registration: 0.00s
+2026/12/09 10:54:43 [startup:3] Typechecking: 8.27s
+2026/12/09 10:54:43 [startup:3] Evaluation: 0.02s
+2026/12/09 10:54:43 [startup:3] Typechecking: 0.06s
+2026/12/09 10:54:43 [startup:3] Evaluation: 0.01s
+2026/12/09 10:54:43 [startup:3] Typechecking: 0.05s
+2026/12/09 10:54:43 [startup:3] Evaluation: 0.02s
+2026/12/09 10:54:43 [startup:3] Loaded /home/gaurav/Documents/radio_for_all/data/icecast/radio.liq: 0.08s
+2026/12/09 10:54:43 [input.harbor:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [harbor:3] Adding mountpoint '/live' on port 8005
+2026/12/09 10:54:43 [Radio_For_All:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [source.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [compress.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [source.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [compress:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [biquad_filter:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [crossfade.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [track_metadata_deduplicate:3] Content type is {}.
+2026/12/09 10:54:43 [cross:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [track_amplify:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [request.dynamic:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [standby:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [safe_blank:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [Radio_For_All_(Opus_HD):3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [video.converter:3] Using preferred video converter: ffmpeg.
+2026/12/09 10:54:43 [audio.converter:3] Using samplerate converter: libsamplerate.
+2026/12/09 10:54:43 [clock.main:3] Streaming loop starts in auto-sync mode
+2026/12/09 10:54:43 [clock.main:3] Delegating synchronization to CPU clock
+2026/12/09 10:54:43 [video.text:3] Using gd implementation
+2026/12/09 10:54:43 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:54:43 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:54:43 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a": {audio=pcm(stereo)}
+2026/12/09 10:54:43 [mksafe:3] Switch to source.4.
+2026/12/09 10:54:43 [switch:3] Switch to standby.
+2026/12/09 10:54:43 [Radio_For_All:3] Connecting mount /radio.mp3 for source@127.0.0.1...
+2026/12/09 10:54:43 [Radio_For_All:3] Connection setup was successful.
+2026/12/09 10:54:43 [Radio_For_All_(Opus_HD):3] Connecting mount /radio.opus for source@127.0.0.1...
+2026/12/09 10:54:43 [Radio_For_All_(Opus_HD):3] Connection setup was successful.
+2026/12/09 10:54:43 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" (RID 0).
+2026/12/09 10:54:43 [switch:3] Switch to crossfade.2 with transition.
+2026/12/09 10:54:43 [fade_out:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [track_amplify.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [on_frame:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [on_metadata:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [on_track:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [fade_in:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [fade_scale:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [track_amplify.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [blank.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [on_metadata.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:43 [on_track.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:54:48 [fail:3] Content type is {audio=pcm(stereo)}.
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:54:48 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 10:54:48 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 10:54:48 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:54:48 [lang:3] Synced UI now-playing track=170 cue=1796793883661-9 http=200
+2026/12/09 10:57:00 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823933-a9216151dd4a.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 10:57:01 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 1).
+2026/12/09 10:57:01 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823953-644d00cf1dc0.m4a": {audio=pcm(stereo)}
+2026/12/09 10:57:01 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823953-644d00cf1dc0.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 10:57:01 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823953-644d00cf1dc0.m4a": {audio=pcm(stereo)}
+2026/12/09 10:57:01 [cross:3] Analysis: -59.572562dB / -20.533209dB (2.50s / 2.54s)
+2026/12/09 10:57:01 [cross:3] Computing crossfade duration over overlapping 2.50s buffered data at start and end.
+2026/12/09 10:57:01 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:57:01 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:57:01 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:57:01 [source.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [audio.add:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [cross_after:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [buffer.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [cross_before:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [buffer:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [cross_after_tail:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:57:01 [lang:3] Synced UI now-playing track=127 cue=1796793888787-10 http=200
+2026/12/09 10:58:06 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 10:58:07 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823953-644d00cf1dc0.m4a" (RID 2).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 10:58:07 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823970-35de09350733.m4a": {audio=pcm(stereo)}
+2026/12/09 10:58:07 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823970-35de09350733.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 10:58:07 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823970-35de09350733.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 10:58:07 [cross:3] Analysis: -42.029546dB / -22.080922dB (2.44s / 2.48s)
+2026/12/09 10:58:07 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 10:58:07 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 10:58:07 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 10:58:07 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 10:58:07 [source.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [audio.add.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [cross_after.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [buffer.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [cross_before.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [buffer.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [cross_after_tail.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 10:58:07 [lang:3] Synced UI now-playing track=171 cue=1796794021303-11 http=200
+2026/12/09 11:02:02 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823953-644d00cf1dc0.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:02:03 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823970-35de09350733.m4a" (RID 3).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:02:03 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823984-70ed0065d67e.m4a": {audio=pcm(stereo)}
+2026/12/09 11:02:03 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823984-70ed0065d67e.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 11:02:03 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823984-70ed0065d67e.m4a": {audio=pcm(stereo)}
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:02:03 [cross:3] Analysis: -47.061785dB / -24.090559dB (2.45s / 2.47s)
+2026/12/09 11:02:03 [cross:3] Computing crossfade duration over overlapping 2.45s buffered data at start and end.
+2026/12/09 11:02:03 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:02:03 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:02:03 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:02:03 [source.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [audio.add.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [cross_after.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [buffer.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [cross_before.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [buffer.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [cross_after_tail.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:02:03 [lang:3] Synced UI now-playing track=172 cue=1796794087303-12 http=200
+2026/12/09 11:05:45 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823970-35de09350733.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:05:45 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823984-70ed0065d67e.m4a" (RID 4).
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:05:45 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 11:05:45 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:05:45 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:05:45 [cross:3] Analysis: -36.973462dB / -25.531669dB (2.50s / 2.50s)
+2026/12/09 11:05:45 [cross:3] Computing crossfade duration over overlapping 2.50s buffered data at start and end.
+2026/12/09 11:05:45 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:05:45 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:05:45 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:05:45 [source.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [audio.add.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [cross_after.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [buffer.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [cross_before.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [buffer.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [cross_after_tail.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:05:45 [lang:3] Synced UI now-playing track=173 cue=1796794323342-13 http=200
+2026/12/09 11:08:59 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823984-70ed0065d67e.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:09:00 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 5).
+2026/12/09 11:09:00 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823998-db5265a5dff7.m4a": {audio=pcm(stereo)}
+2026/12/09 11:09:00 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823998-db5265a5dff7.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 11:09:00 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823998-db5265a5dff7.m4a": {audio=pcm(stereo)}
+2026/12/09 11:09:00 [cross:3] Analysis: -28.500281dB / -20.355940dB (2.45s / 2.47s)
+2026/12/09 11:09:00 [cross:3] Computing crossfade duration over overlapping 2.45s buffered data at start and end.
+2026/12/09 11:09:00 [crossfade:3] new >= old + margin, old >= medium and new <= high.
+2026/12/09 11:09:00 [crossfade:3] New source is significantly louder than old one.
+2026/12/09 11:09:00 [crossfade:3] Transition: crossed, fade-out.
+2026/12/09 11:09:00 [source.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [audio.add.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [cross_after.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [buffer.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [fade_out.2:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [track_amplify.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [on_frame.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [on_metadata.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [on_track.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [cross_before.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [buffer.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [cross_after_tail.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:09:00 [lang:3] Synced UI now-playing track=127 cue=1796794545546-14 http=200
+2026/12/09 11:10:05 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 11:10:06 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823998-db5265a5dff7.m4a" (RID 6).
+2026/12/09 11:10:06 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824013-bb2ba50a0b99.mp3": {audio=pcm(stereo)}
+2026/12/09 11:10:06 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824013-bb2ba50a0b99.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:10:06 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824013-bb2ba50a0b99.mp3": {audio=pcm(stereo)}
+2026/12/09 11:10:06 [cross:3] Analysis: -38.806514dB / -21.947450dB (2.48s / 2.52s)
+2026/12/09 11:10:06 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 11:10:06 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:10:06 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:10:06 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:10:06 [source.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [audio.add.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [cross_after.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [buffer.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [cross_before.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [buffer.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [cross_after_tail.6:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:10:06 [lang:3] Synced UI now-playing track=174 cue=1796794740211-15 http=200
+2026/12/09 11:13:26 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704823998-db5265a5dff7.m4a" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 11:13:26 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824013-bb2ba50a0b99.mp3" (RID 7).
+[mp3float @ 0x734dcc083840] Could not update timestamps for skipped samples.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 11:13:26 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824039-749bfa07e211.m4a": {audio=pcm(stereo)}
+2026/12/09 11:13:26 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824039-749bfa07e211.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 11:13:26 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824039-749bfa07e211.m4a": {audio=pcm(stereo)}
+2026/12/09 11:13:26 [cross:3] Analysis: -45.533306dB / -23.171622dB (2.50s / 2.50s)
+2026/12/09 11:13:26 [cross:3] Computing crossfade duration over overlapping 2.50s buffered data at start and end.
+2026/12/09 11:13:26 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 11:13:26 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:13:26 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:13:26 [source.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [audio.add.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [cross_after.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [buffer.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [cross_before.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [buffer.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [cross_after_tail.7:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:13:26 [lang:3] Synced UI now-playing track=175 cue=1796794806149-16 http=200
+[mp3float @ 0x734dcc083840] Could not update timestamps for discarded samples.
+[mp3float @ 0x734dcc083840] Header missing
+2026/12/09 11:18:02 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824013-bb2ba50a0b99.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:18:03 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824039-749bfa07e211.m4a" (RID 8).
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:18:03 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 11:18:03 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:18:03 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:18:03 [cross:3] Analysis: -41.055206dB / -20.671370dB (2.49s / 2.51s)
+2026/12/09 11:18:03 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 11:18:03 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:18:03 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:18:03 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:18:03 [source.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [audio.add.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [cross_after.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [buffer.24:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [cross_before.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [buffer.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [cross_after_tail.8:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:18:03 [lang:3] Synced UI now-playing track=176 cue=1796795006709-17 http=200
+2026/12/09 11:21:32 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824039-749bfa07e211.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:21:33 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 9).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:21:33 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824059-a6cb2c66a3aa.m4a": {audio=pcm(stereo)}
+2026/12/09 11:21:33 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824059-a6cb2c66a3aa.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 11:21:33 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824059-a6cb2c66a3aa.m4a": {audio=pcm(stereo)}
+2026/12/09 11:21:33 [cross:3] Analysis: -38.364654dB / -20.356496dB (2.49s / 2.51s)
+2026/12/09 11:21:33 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 11:21:33 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:21:33 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:21:33 [crossfade:3] Transition: crossed, no fade.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:21:33 [source.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [audio.add.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [cross_after.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [buffer.27:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [cross_before.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [buffer.25:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [cross_after_tail.9:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:21:33 [lang:3] Synced UI now-playing track=127 cue=1796795283503-18 http=200
+2026/12/09 11:22:38 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:22:39 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824059-a6cb2c66a3aa.m4a" (RID 10).
+[mp3 @ 0x734dd0005480] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:22:39 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824076-bea7b44c5e44.mp3": {audio=pcm(stereo)}
+2026/12/09 11:22:39 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824076-bea7b44c5e44.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:22:39 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824076-bea7b44c5e44.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dd0005480] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:22:39 [cross:3] Analysis: -41.330510dB / -33.449670dB (2.44s / 2.48s)
+2026/12/09 11:22:39 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 11:22:39 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:22:39 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:22:39 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:22:39 [source.17:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [audio.add.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [cross_after.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [buffer.30:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [cross_before.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [buffer.28:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [cross_after_tail.10:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:22:39 [lang:3] Synced UI now-playing track=177 cue=1796795493108-19 http=200
+2026/12/09 11:26:54 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824059-a6cb2c66a3aa.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:26:54 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824076-bea7b44c5e44.mp3" (RID 11).
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 11:26:54 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824085-04e1090d6405.m4a": {audio=pcm(stereo)}
+2026/12/09 11:26:54 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824085-04e1090d6405.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 480x360, yuvj420p}
+2026/12/09 11:26:54 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824085-04e1090d6405.m4a": {audio=pcm(stereo)}
+2026/12/09 11:26:54 [cross:3] Analysis: -55.827071dB / -24.783452dB (2.49s / 2.51s)
+2026/12/09 11:26:54 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 11:26:54 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:26:54 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:26:54 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:26:54 [source.18:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [audio.add.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [cross_after.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [buffer.33:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [cross_before.11:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [buffer.31:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:26:54 [cross_after_tail.11:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dc0006700] stream 0, timescale not set
+2026/12/09 11:26:54 [lang:3] Synced UI now-playing track=178 cue=1796795559103-20 http=200
+2026/12/09 11:31:09 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824076-bea7b44c5e44.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:31:09 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824085-04e1090d6405.m4a" (RID 12).
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:31:09 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 11:31:09 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:31:09 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dc0006700] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:31:09 [cross:3] Analysis: -66.500777dB / -15.582350dB (2.48s / 2.48s)
+2026/12/09 11:31:09 [cross:3] Computing crossfade duration over overlapping 2.48s buffered data at start and end.
+2026/12/09 11:31:09 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:31:09 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:31:09 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:31:09 [source.19:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [audio.add.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [cross_after.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [buffer.36:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [cross_before.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [buffer.34:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [cross_after_tail.12:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:31:09 [lang:3] Synced UI now-playing track=179 cue=1796795814601-21 http=200
+2026/12/09 11:34:25 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824085-04e1090d6405.m4a" ended: Ffmpeg_decoder.End_of_file.
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+[mp3 @ 0x734dcc0822c0] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:34:26 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" (RID 13).
+2026/12/09 11:34:26 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824097-f7a1b0ee8cd0.mp3": {audio=pcm(stereo)}
+2026/12/09 11:34:26 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824097-f7a1b0ee8cd0.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}, video: {codec: mjpeg, 504x393, yuvj420p}
+2026/12/09 11:34:26 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824097-f7a1b0ee8cd0.mp3": {audio=pcm(stereo)}
+2026/12/09 11:34:26 [cross:3] Analysis: -31.582719dB / -20.319127dB (2.49s / 2.51s)
+2026/12/09 11:34:26 [cross:3] Computing crossfade duration over overlapping 2.49s buffered data at start and end.
+2026/12/09 11:34:26 [crossfade:3] new >= old + margin, old >= medium and new <= high.
+2026/12/09 11:34:26 [crossfade:3] New source is significantly louder than old one.
+2026/12/09 11:34:26 [crossfade:3] Transition: crossed, fade-out.
+2026/12/09 11:34:26 [source.21:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [audio.add.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [cross_after.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [buffer.39:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [fade_out.3:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [track_amplify.5:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [on_frame.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [on_metadata.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [on_track.4:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [cross_before.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [buffer.37:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [cross_after_tail.13:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:34:26 [lang:3] Synced UI now-playing track=127 cue=1796796069543-22 http=200
+2026/12/09 11:35:31 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 11:35:32 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824097-f7a1b0ee8cd0.mp3" (RID 14).
+[mp3float @ 0x734dccb5a680] Could not update timestamps for skipped samples.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:35:32 [cross:3] Analysis: -42.574572dB / -9.782127dB (2.44s / 2.48s)
+2026/12/09 11:35:32 [cross:3] Computing crossfade duration over overlapping 2.44s buffered data at start and end.
+2026/12/09 11:35:32 [crossfade:3] No transition: using default.
+2026/12/09 11:35:32 [cross_before.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:35:32 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824140-0a0c8478a308.m4a": {audio=pcm(stereo)}
+2026/12/09 11:35:32 [buffer.40:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:35:32 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824140-0a0c8478a308.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}, video: {codec: png, 384x384, rgb24}
+2026/12/09 11:35:32 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824140-0a0c8478a308.m4a": {audio=pcm(stereo)}
+2026/12/09 11:35:32 [cross_after.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:35:32 [buffer.42:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:35:32 [cross_after_tail.14:3] Content type is {audio=pcm(stereo)}.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dd0005480] stream 0, timescale not set
+2026/12/09 11:35:34 [lang:3] Synced UI now-playing track=180 cue=1796796266143-23 http=200
+[mp3float @ 0x734dccb5a680] Could not update timestamps for discarded samples.
+2026/12/09 11:40:45 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824097-f7a1b0ee8cd0.mp3" ended: Ffmpeg_decoder.End_of_file.
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x734dcc0822c0] stream 0, timescale not set
+2026/12/09 11:40:45 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824140-0a0c8478a308.m4a" (RID 15).
+2026/12/09 11:40:45 [cross:3] Analysis: -93.655345dB / -70.827399dB (2.51s / 2.53s)
+2026/12/09 11:40:45 [cross:3] Computing crossfade duration over overlapping 2.51s buffered data at start and end.
+2026/12/09 11:40:45 [crossfade:3] new >= old + margin, old <= medium and new <= high.
+2026/12/09 11:40:45 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704469664-6d9bb5163822.m4a": {audio=pcm(stereo)}
+2026/12/09 11:40:45 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704469664-6d9bb5163822.m4a" as audio: {codec: aac, 44100Hz, 2 channel(s)}
+2026/12/09 11:40:45 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704469664-6d9bb5163822.m4a": {audio=pcm(stereo)}
+2026/12/09 11:40:45 [crossfade:3] Do not fade if it's already very low.
+2026/12/09 11:40:45 [crossfade:3] Transition: crossed, no fade.
+2026/12/09 11:40:45 [source.22:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [audio.add.14:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [cross_after.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [buffer.45:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [cross_before.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [buffer.43:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [cross_after_tail.15:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:40:45 [lang:3] Synced UI now-playing track=181 cue=1796796332146-24 http=200
+2026/12/09 11:45:17 [decoder:2] Decoding "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704824140-0a0c8478a308.m4a" ended: Ffmpeg_decoder.End_of_file.
+2026/12/09 11:45:17 [request.dynamic:3] Prepared "/home/gaurav/Documents/radio_for_all/uploads/audio/1796704469664-6d9bb5163822.m4a" (RID 16).
+[mp3 @ 0x734dd0005480] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:45:17 [decoder.ffmpeg:3] Requested content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+2026/12/09 11:45:17 [decoder.ffmpeg:3] FFmpeg recognizes "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3" as audio: {codec: mp3, 44100Hz, 2 channel(s)}
+2026/12/09 11:45:17 [decoder.ffmpeg:3] Decoded content-type for "/home/gaurav/Documents/radio_for_all/uploads/audio/1796703635973-b8ecfb7e9aa2.mp3": {audio=pcm(stereo)}
+[mp3 @ 0x734dd0005480] Estimating duration from bitrate, this may be inaccurate
+2026/12/09 11:45:17 [cross:3] Analysis: -47.112284dB / -74.368524dB (2.51s / 2.53s)
+2026/12/09 11:45:17 [cross:3] Computing crossfade duration over overlapping 2.51s buffered data at start and end.
+2026/12/09 11:45:17 [crossfade:3] No transition: using default.
+2026/12/09 11:45:17 [cross_before.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:45:17 [buffer.46:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:45:17 [cross_after.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:45:17 [buffer.48:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:45:17 [cross_after_tail.16:3] Content type is {audio=pcm(stereo)}.
+2026/12/09 11:45:20 [lang:3] Synced UI now-playing track=144 cue=1796796645591-25 http=200

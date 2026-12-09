@@ -256,5 +256,116 @@ export function createPublicRouter({ db, broadcaster, uploadsDir, brandingDir })
     }
   });
 
+  // Liquidsoap dynamic source bridge: returns next sequential track cue & annotate URI
+  router.get('/internal/liquidsoap/next', (req, res) => {
+    const expectedToken = process.env.LIQUIDSOAP_TOKEN || '';
+    if (expectedToken) {
+      const provided = req.get('x-liquidsoap-token') || String(req.query.token || '');
+      if (provided !== expectedToken) {
+        return res.status(401).json({ error: 'Unauthorized Liquidsoap bridge request' });
+      }
+    }
+
+    const { state, cueId, cueInMs = 0 } = broadcaster.getNextLiquidsoapCue(Date.now());
+    if (!state?.onAir || !state.track?.id) {
+      if (req.query.format === 'annotate') {
+        return res.status(204).end();
+      }
+      return res.json({ onAir: false });
+    }
+
+    const row = db
+      .prepare('SELECT id, filename, loudness_gain, duration_ms FROM tracks WHERE id = ?')
+      .get(state.track.id);
+    if (!row?.filename) {
+      if (req.query.format === 'annotate') return res.status(204).end();
+      return res.status(404).json({ error: 'Track file missing' });
+    }
+
+    const uploadsPrefix = path.resolve(process.env.LIQUIDSOAP_UPLOADS_DIR || uploadsDir);
+    const filePath = path.posix.join(
+      uploadsPrefix.replace(/\\/g, '/'),
+      path.basename(row.filename)
+    );
+    const gain = Math.max(0.25, Math.min(2.5, Number(row.loudness_gain) || 1.0));
+    const dbGain = 20 * Math.log10(gain);
+    const liqAmplifyDb = `${dbGain >= 0 ? '+' : ''}${dbGain.toFixed(2)} dB`;
+
+    const esc = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const cueInPart = cueInMs > 1500 ? `,liq_cue_in="${(cueInMs / 1000).toFixed(2)}"` : '';
+    const annotateUri = `annotate:title="${esc(state.track.title)}",artist="${esc(
+      state.track.artist
+    )}",album="${esc(state.track.album)}",liq_amplify="${liqAmplifyDb}",rfa_jingle="${
+      state.track.isJingle ? '1' : '0'
+    }",rfa_track_id="${row.id}",rfa_cue_id="${esc(cueId)}"${cueInPart}:${filePath}`;
+
+    if (req.query.format === 'annotate') {
+      res.type('text/plain').send(annotateUri);
+      return;
+    }
+
+    const st = broadcaster.getStationSettings();
+    res.json({
+      onAir: true,
+      cueId,
+      cueInMs,
+      trackId: row.id,
+      title: state.track.title,
+      artist: state.track.artist,
+      album: state.track.album,
+      filename: row.filename,
+      filePath,
+      loudnessGain: gain,
+      liqAmplifyDb,
+      isJingle: Boolean(state.track.isJingle),
+      durationMs: Number(row.duration_ms) || state.track.durationMs,
+      crossfadeSeconds: Math.max(0, Math.min(10, Number(st.crossfade_seconds ?? 2) || 0)),
+      annotateUri,
+    });
+  });
+
+  // Liquidsoap track-start webhook: locks Web UI Now Playing & Progress Bar to Icecast audio
+  router.post('/internal/liquidsoap/now-playing', (req, res) => {
+    const expectedToken = process.env.LIQUIDSOAP_TOKEN || '';
+    if (expectedToken) {
+      const provided = req.get('x-liquidsoap-token') || String(req.query.token || '');
+      if (provided !== expectedToken) {
+        return res.status(401).json({ error: 'Unauthorized Liquidsoap bridge request' });
+      }
+    }
+    const { cueId, trackId, delayMs } = req.body || {};
+    const ok = broadcaster.reportLiquidsoapTrackStarted({ cueId, trackId, delayMs });
+    if (!ok) {
+      return res.status(404).json({ error: 'Unknown cue or track id' });
+    }
+    res.json({ ok: true });
+  });
+
+  // Liquidsoap schedule/override watcher: tells Liquidsoap to SKIP (schedule/admin change) or FLUSH (air-next queue)
+  router.get('/internal/liquidsoap/poll', (req, res) => {
+    const expectedToken = process.env.LIQUIDSOAP_TOKEN || '';
+    if (expectedToken) {
+      const provided = req.get('x-liquidsoap-token') || String(req.query.token || '');
+      if (provided !== expectedToken) {
+        return res.status(401).json({ error: 'Unauthorized Liquidsoap bridge request' });
+      }
+    }
+    const cueId = String(req.query.cueId || '');
+    const action = broadcaster.getLiquidsoapPollAction(cueId, Date.now());
+    res.type('text/plain').send(action);
+  });
+
+  // External player (.m3u) playlist pointing to the same-origin /stream relay
+  router.get('/radio/stream.m3u', (req, res) => {
+    const st = broadcaster.getStationSettings();
+    const proto = req.get('x-forwarded-proto') || req.protocol || 'http';
+    const host = req.get('host') || '127.0.0.1:8080';
+    const streamUrl = `${proto}://${host}/stream`;
+    const body = `#EXTM3U\n#EXTINF:-1,${st.station_name || 'Radio For All'}\n${streamUrl}\n`;
+    res.setHeader('Content-Type', 'audio/x-mpegurl; charset=utf-8');
+    res.setHeader('Content-Disposition', 'inline; filename="radio-for-all.m3u"');
+    res.send(body);
+  });
+
   return router;
 }

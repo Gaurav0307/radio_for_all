@@ -13,8 +13,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Never intercept API calls, SSE streams, or audio range streams
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // Never intercept API calls, Icecast live /stream, SSE streams, or Range media requests
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/stream' ||
+    url.pathname.startsWith('/stream/') ||
+    event.request.headers.has('range')
+  ) {
     return;
   }
   event.respondWith(

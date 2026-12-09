@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - ICECAST_MANAGED=0
+      - ICECAST_STREAM_URL=http://icecast:8000/radio.mp3
+      - LIQUIDSOAP_UPLOADS_DIR=/app/uploads/audio
+      - LIQUIDSOAP_TOKEN=${LIQUIDSOAP_TOKEN:-}
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    depends_on:
+      - icecast
+    restart: unless-stopped
+
+  icecast:
+    image: infiniteproject/icecast:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./broadcast/icecast.xml:/etc/icecast2/icecast.xml:ro
+    restart: unless-stopped
+
+  liquidsoap:
+    build:
+      context: .
+      dockerfile: broadcast/liquidsoap.Dockerfile
+    ports:
+      - "8005:8005"
+    environment:
+      - RFA_API_URL=http://app:8080/api/internal/liquidsoap/next?format=annotate
+      - RFA_NOW_PLAYING_URL=http://app:8080/api/internal/liquidsoap/now-playing
+      - RFA_POLL_URL=http://app:8080/api/internal/liquidsoap/poll
+      - LIQUIDSOAP_TOKEN=${LIQUIDSOAP_TOKEN:-}
+      - ICECAST_HOST=icecast
+      - ICECAST_PORT=8000
+      - ICECAST_SOURCE_PASSWORD=rfa-source-secret
+      - HARBOR_DJ_PASSWORD=rfa-dj-live
+      - STATION_NAME=Radio For All
+    volumes:
+      - ./uploads:/app/uploads:ro
+    depends_on:
+      - app
+      - icecast
+    restart: unless-stopped

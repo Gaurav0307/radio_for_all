@@ -1,15 +1,19 @@
 import { createApp } from './app.js';
 
-const PORT = Number(process.env.PORT) || 3001;
-const { app, db, broadcaster } = createApp();
+const PORT = Number(process.env.PORT) || 8080;
+const { app, db, broadcaster, icecastManager } = createApp();
 
 broadcaster.start();
 
 const server = app.listen(PORT, () => {
-  console.log(`Radio For All server listening on http://localhost:${PORT}`);
+  const addr = server.address();
+  const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
+  icecastManager.enable(actualPort);
+  console.log(`Radio For All server listening on http://localhost:${actualPort}`);
 });
 
 function shutdown() {
+  icecastManager.stop();
   broadcaster.stop();
   server.close(() => {
     try {

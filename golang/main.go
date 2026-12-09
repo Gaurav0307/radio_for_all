@@ -6,6 +6,7 @@ import (
 	"flag"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -41,7 +42,7 @@ func resolveDefaultDir(envKey, localName string) string {
 }
 
 func main() {
-	port := flag.String("port", envOrDefault("PORT", "3001"), "HTTP port to listen on")
+	port := flag.String("port", envOrDefault("PORT", "8080"), "HTTP port to listen on")
 	dataDir := flag.String("data", resolveDefaultDir("DATA_DIR", "data"), "Directory for SQLite database and session secret")
 	uploadsDir := flag.String("uploads", resolveDefaultDir("UPLOADS_DIR", "uploads"), "Directory for audio and branding uploads")
 	flag.Parse()
@@ -63,15 +64,26 @@ func main() {
 
 	app.Broadcaster.Start()
 
+	ln, err := net.Listen("tcp", ":"+*port)
+	if err != nil {
+		log.Fatalf("listen error: %v", err)
+	}
+	actualPort := *port
+	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok {
+		if app.Icecast != nil {
+			app.Icecast.Enable(tcpAddr.Port)
+		}
+	}
+
 	httpSrv := &http.Server{
-		Addr:              ":" + *port,
+		Addr:              ":" + actualPort,
 		Handler:           app.Handler,
 		ReadHeaderTimeout: 15 * time.Second,
 	}
 
 	go func() {
-		log.Printf("Radio For All (single-binary Go server) listening on http://localhost:%s (data=%s, uploads=%s)", *port, *dataDir, *uploadsDir)
-		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Printf("Radio For All (single-binary Go server) listening on http://localhost:%s (data=%s, uploads=%s)", actualPort, *dataDir, *uploadsDir)
+		if err := httpSrv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}
 	}()
@@ -81,6 +93,9 @@ func main() {
 	<-sigCh
 
 	log.Println("Shutting down Radio For All...")
+	if app.Icecast != nil {
+		app.Icecast.Stop()
+	}
 	app.Broadcaster.Stop()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -636,7 +636,11 @@ func (s *Server) handleAdminAnnounceTrack(w http.ResponseWriter, r *http.Request
 		return
 	}
 	newID, _ := res.LastInsertId()
-	s.Broadcaster.NotifyAdminChange()
+	changeMode := "skip"
+	if body.Mode != "immediate" {
+		changeMode = "flush"
+	}
+	s.Broadcaster.NotifyAdminChangeWithMode(changeMode)
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"id":       newID,
 		"playAtMs": playAtMs,

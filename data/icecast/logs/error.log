@@ -1,0 +1,860 @@
+[2026-12-09  07:48:31] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  07:48:31] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  07:48:31] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  07:49:11] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  07:49:11] INFO main/main Shutting down
+[2026-12-09  07:49:11] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  07:49:11] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  07:49:11] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  07:49:11] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  07:49:11] INFO yp/yp_shutdown YP thread down
+[2026-12-09  07:49:12] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  07:49:30] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  07:49:30] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  07:49:30] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  07:51:43] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  07:51:43] INFO main/main Shutting down
+[2026-12-09  07:51:43] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  07:51:44] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  07:51:44] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  07:51:44] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  07:51:44] INFO yp/yp_shutdown YP thread down
+[2026-12-09  07:51:44] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  07:54:13] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  07:54:13] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  07:54:13] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  07:54:22] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  07:54:22] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  07:54:22] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  07:54:22] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  07:54:22] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  07:54:22] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  07:54:27] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  07:54:27] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  07:54:27] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  07:54:27] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  07:57:33] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  07:57:33] INFO fserve/fserve_client_create checking for file /icecast.png (/usr/share/icecast2/web/icecast.png)
+[2026-12-09  07:57:33] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  07:57:33] INFO fserve/fserve_client_create checking for file /favicon.ico (/usr/share/icecast2/web/favicon.ico)
+[2026-12-09  07:57:33] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/favicon.ico" No such file or directory
+[2026-12-09  07:57:41] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  07:57:41] INFO fserve/fserve_client_create checking for file /icecast.png (/usr/share/icecast2/web/icecast.png)
+[2026-12-09  07:57:41] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  07:57:44] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  07:57:44] INFO fserve/fserve_client_create checking for file /icecast.png (/usr/share/icecast2/web/icecast.png)
+[2026-12-09  07:57:50] INFO admin/admin_handle_request Bad or missing password on admin command request (command: )
+[2026-12-09  08:00:35] INFO admin/admin_handle_request Bad or missing password on admin command request (command: )
+[2026-12-09  08:00:40] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:00:40] INFO fserve/fserve_client_create checking for file /icecast.png (/usr/share/icecast2/web/icecast.png)
+[2026-12-09  08:00:46] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:02:10] INFO admin/admin_handle_request Bad or missing password on admin command request (command: )
+[2026-12-09  08:02:18] INFO admin/admin_handle_request Bad or missing password on admin command request (command: )
+[2026-12-09  08:02:31] INFO admin/admin_handle_request Bad or missing password on admin command request (command: )
+[2026-12-09  08:02:54] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:02:54] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  08:03:03] INFO source/source_main listener count on /radio.opus now 1
+[2026-12-09  08:03:04] INFO fserve/fserve_client_create checking for file /favicon.ico (/usr/share/icecast2/web/favicon.ico)
+[2026-12-09  08:03:04] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/favicon.ico" No such file or directory
+[2026-12-09  08:03:10] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:03:10] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  08:03:10] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:03:12] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:03:12] INFO fserve/fserve_client_create checking for file /icecast.png (/usr/share/icecast2/web/icecast.png)
+[2026-12-09  08:03:12] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  08:03:15] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:03:15] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  08:05:55] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  08:05:55] INFO source/source_clear_source 1 active listeners on /radio.mp3 released
+[2026-12-09  08:05:55] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  08:05:55] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  08:05:55] INFO main/main Shutting down
+[2026-12-09  08:05:55] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  08:05:55] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  08:05:55] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  08:05:55] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  08:05:56] INFO yp/yp_shutdown YP thread down
+[2026-12-09  08:05:56] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  08:06:05] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  08:06:05] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  08:06:05] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  08:06:07] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:06:07] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:06:16] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  08:06:16] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  08:06:16] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  08:06:16] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:06:16] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:06:16] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:06:20] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:06:21] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:06:21] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:06:21] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:06:21] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:06:55] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:07:30] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  08:07:30] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:07:30] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  08:07:53] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:09:05] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  08:10:27] INFO source/source_main listener count on /radio.mp3 now 4
+[2026-12-09  08:12:11] INFO source/source_main listener count on /radio.mp3 now 5
+[2026-12-09  08:12:11] INFO source/source_main listener count on /radio.mp3 now 6
+[2026-12-09  08:12:11] INFO source/source_main listener count on /radio.mp3 now 7
+[2026-12-09  08:12:11] INFO source/source_main listener count on /radio.mp3 now 6
+[2026-12-09  08:12:12] INFO source/source_main listener count on /radio.mp3 now 5
+[2026-12-09  08:12:25] INFO source/source_main listener count on /radio.mp3 now 4
+[2026-12-09  08:12:41] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  08:12:41] INFO source/source_clear_source 4 active listeners on /radio.mp3 released
+[2026-12-09  08:12:41] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  08:12:41] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  08:12:41] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  08:12:41] INFO main/main Shutting down
+[2026-12-09  08:12:41] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  08:12:42] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  08:12:42] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  08:12:42] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  08:12:42] INFO yp/yp_shutdown YP thread down
+[2026-12-09  08:12:42] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  08:12:53] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  08:12:53] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  08:12:53] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  08:12:59] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:12:59] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:13:03] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  08:13:03] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  08:13:03] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  08:13:03] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:13:03] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:13:03] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:13:08] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:13:08] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:13:08] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:13:08] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  08:13:08] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:14:19] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  08:14:19] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  08:14:28] INFO source/source_main listener count on /radio.opus now 1
+[2026-12-09  08:14:28] INFO fserve/fserve_client_create checking for file /favicon.ico (/usr/share/icecast2/web/favicon.ico)
+[2026-12-09  08:14:28] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/favicon.ico" No such file or directory
+[2026-12-09  08:14:33] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:16:21] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  08:17:02] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:17:02] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:17:02] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  08:17:03] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:20:59] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:20:59] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:20:59] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  08:20:59] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:21:31] INFO source/send_to_listener Client 8 (127.0.0.1) has fallen too far behind, removing
+[2026-12-09  08:21:31] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:23:59] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  08:23:59] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  08:23:59] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  08:23:59] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  08:23:59] INFO source/source_clear_source 3 active listeners on /radio.mp3 released
+[2026-12-09  08:23:59] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  08:23:59] INFO main/main Shutting down
+[2026-12-09  08:23:59] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  08:23:59] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  08:23:59] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  08:23:59] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  08:23:59] INFO yp/yp_shutdown YP thread down
+[2026-12-09  08:24:00] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  08:24:07] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  08:24:07] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  08:24:07] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  08:24:07] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:24:07] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:24:08] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:24:08] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:24:17] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  08:24:17] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  08:24:17] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  08:24:17] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:24:17] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:24:18] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:24:22] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:24:22] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:24:22] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  08:24:22] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:24:23] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:27:49] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:28:42] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  08:29:26] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:29:26] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:29:26] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:29:26] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:31:35] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:32:23] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:36:34] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  08:36:34] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  08:36:34] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  08:36:34] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  08:36:34] INFO source/source_clear_source 1 active listeners on /radio.mp3 released
+[2026-12-09  08:36:34] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  08:36:34] INFO main/main Shutting down
+[2026-12-09  08:36:34] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  08:36:35] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  08:36:35] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  08:36:35] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  08:36:35] INFO yp/yp_shutdown YP thread down
+[2026-12-09  08:36:35] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  08:36:43] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  08:36:43] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  08:36:43] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  08:36:43] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:36:43] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:36:56] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  08:36:56] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  08:36:56] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  08:36:56] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:36:56] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:36:57] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:36:58] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:37:02] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:37:02] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:37:02] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:37:02] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:37:17] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:37:54] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:38:49] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:40:30] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:40:49] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:41:16] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:41:16] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:43:43] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  08:43:44] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:55:13] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  08:55:13] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  08:55:13] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  08:55:13] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  08:55:13] INFO source/source_clear_source 1 active listeners on /radio.mp3 released
+[2026-12-09  08:55:13] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  08:55:13] INFO main/main Shutting down
+[2026-12-09  08:55:13] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  08:55:14] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  08:55:14] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  08:55:14] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  08:55:14] INFO yp/yp_shutdown YP thread down
+[2026-12-09  08:55:14] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  08:55:22] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  08:55:22] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  08:55:22] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  08:55:22] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  08:55:22] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  08:55:33] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  08:55:33] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  08:55:33] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  08:55:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:55:33] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  08:55:33] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  08:55:38] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:55:38] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:55:38] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:55:38] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:55:41] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  08:56:06] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:56:06] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:56:06] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:56:06] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:56:08] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:56:08] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:56:08] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:56:08] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:56:16] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:56:16] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:56:16] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:56:16] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:56:20] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:56:20] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:56:20] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:56:20] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:57:02] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:57:02] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:57:02] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  08:57:02] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:57:10] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:57:10] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:57:10] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  08:57:10] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:58:11] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:58:11] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:58:11] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  08:58:11] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:59:29] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:59:29] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:59:29] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:59:29] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:59:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:59:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:59:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  08:59:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:59:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:59:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:59:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  08:59:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  08:59:49] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  08:59:49] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  08:59:49] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  08:59:49] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:01:39] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  09:02:07] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:02:07] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:02:07] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  09:02:07] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:03:16] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:03:16] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:03:16] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  09:03:16] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:03:20] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:03:20] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:03:20] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  09:03:20] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:03:29] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  09:04:37] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  09:05:26] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:05:26] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:05:26] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:05:26] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:05:30] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:05:30] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:05:30] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:05:30] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:05:40] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:05:40] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:05:40] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  09:05:40] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:06:19] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:06:19] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:06:19] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  09:06:19] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:07:25] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:07:25] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:07:25] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:07:25] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:07:31] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:07:31] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:07:31] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:07:31] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:07:35] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:07:35] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:07:35] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:07:35] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:07:39] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:07:39] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:07:39] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:07:39] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:08:05] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:08:05] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:08:05] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:08:05] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:08:09] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:08:09] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:08:09] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:08:09] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:08:17] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:08:17] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:08:17] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:08:17] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:08:21] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:08:21] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:08:21] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:08:21] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:11:32] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:11:32] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:11:32] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:11:32] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:11:35] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:11:35] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:11:35] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:11:36] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:12:06] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:20:30] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:20:30] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:20:30] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:20:30] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:25:58] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  09:25:58] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  09:25:58] INFO source/source_clear_source 1 active listeners on /radio.mp3 released
+[2026-12-09  09:25:58] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  09:25:58] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  09:25:58] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  09:25:58] INFO main/main Shutting down
+[2026-12-09  09:25:58] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  09:25:58] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  09:25:58] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  09:25:58] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  09:25:58] INFO yp/yp_shutdown YP thread down
+[2026-12-09  09:25:59] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  09:38:01] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  09:38:01] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  09:38:01] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  09:38:02] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:02] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:02] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:02] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:03] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:03] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:04] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:04] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:05] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:05] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:06] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:06] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:07] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:07] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:08] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:38:08] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:38:08] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  09:38:08] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  09:38:08] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  09:38:08] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:38:08] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  09:38:08] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  09:38:09] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:38:11] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  09:38:11] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:38:12] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  09:38:12] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:38:13] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:38:13] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:38:13] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:38:13] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:38:21] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  09:38:24] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:39:29] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  09:39:29] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  09:39:29] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  09:39:29] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  09:39:29] INFO source/source_clear_source 1 active listeners on /radio.mp3 released
+[2026-12-09  09:39:29] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  09:39:29] INFO main/main Shutting down
+[2026-12-09  09:39:29] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  09:39:30] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  09:39:30] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  09:39:30] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  09:39:30] INFO yp/yp_shutdown YP thread down
+[2026-12-09  09:39:30] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  09:39:38] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  09:39:38] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  09:39:38] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  09:39:38] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:39:38] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:39:41] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:39:41] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:39:44] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:39:44] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:39:47] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:39:47] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:39:50] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  09:39:50] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  09:39:52] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  09:39:52] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  09:39:52] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  09:39:52] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:39:52] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  09:39:53] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  09:39:53] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:39:53] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  09:39:53] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:39:58] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:39:58] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:39:58] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:39:58] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:39:59] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  09:40:00] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  09:40:46] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:40:46] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:40:46] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:40:46] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:40:50] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:40:50] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:40:50] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:40:50] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:41:04] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:41:04] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:41:04] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  09:41:04] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:41:12] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:41:12] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:41:12] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  09:41:12] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:42:11] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:42:11] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:42:11] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:42:11] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:42:28] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:42:28] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:42:28] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:42:29] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:42:32] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:42:32] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:42:32] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:42:32] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:42:56] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:42:56] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:42:56] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:42:56] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:43:04] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:43:04] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:43:04] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:43:04] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:43:08] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:43:08] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:43:08] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:43:09] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:43:12] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:43:12] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:43:12] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Emkha - Enigma"
+[2026-12-09  09:43:12] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:44:04] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  09:46:07] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:46:07] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:46:07] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - Sadeness - Part I"
+[2026-12-09  09:46:07] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:50:21] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:50:21] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:50:21] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  09:50:21] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:51:26] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:51:26] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:51:26] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  09:51:26] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:51:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:51:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:51:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Enigma - The Child In Us"
+[2026-12-09  09:51:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:55:31] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:55:31] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:55:31] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:55:31] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:55:35] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:55:35] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:55:35] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:55:35] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:56:13] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:56:13] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:56:13] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:56:13] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  09:56:17] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  09:56:17] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  09:56:17] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "To pacify the body & Mind | Relax Music - Healing Chinese ZEN music of Anxiety & Stress"
+[2026-12-09  09:56:17] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:00:03] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:00:03] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:00:03] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:00:04] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:01:10] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:01:10] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:01:10] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "a-ha - Take On Me"
+[2026-12-09  10:01:10] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:05:14] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:05:14] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:05:14] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Michael Jackson - Beat It"
+[2026-12-09  10:05:14] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:09:30] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:09:30] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:09:30] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Begees Staying Alive"
+[2026-12-09  10:09:30] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:14:14] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:14:14] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:14:14] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:14:14] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:15:22] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:15:22] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:15:22] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Michael Jackson - Billie Jean"
+[2026-12-09  10:15:22] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:20:17] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:20:17] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:20:17] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Cutting Crew - (I Just) Died In Your Arms"
+[2026-12-09  10:20:17] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:21:49] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:21:54] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:24:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:24:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:24:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Dr. Alban - It's My Life"
+[2026-12-09  10:24:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:28:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:28:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:28:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:28:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:29:39] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:29:39] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:29:39] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Europe - The Final Countdown"
+[2026-12-09  10:29:39] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:30:23] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  10:30:23] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  10:30:29] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  10:30:29] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  10:30:29] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  10:30:29] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  10:30:29] INFO source/source_clear_source 2 active listeners on /radio.mp3 released
+[2026-12-09  10:30:29] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  10:30:29] INFO main/main Shutting down
+[2026-12-09  10:30:29] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  10:30:30] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  10:30:30] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  10:30:30] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  10:30:30] INFO yp/yp_shutdown YP thread down
+[2026-12-09  10:30:30] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  10:31:54] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  10:31:54] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  10:31:54] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  10:32:00] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  10:32:00] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  10:32:00] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  10:32:00] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:32:00] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  10:32:00] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  10:32:05] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:32:05] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:32:05] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Europe - The Final Countdown"
+[2026-12-09  10:32:05] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:32:30] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:33:14] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  10:33:14] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  10:33:20] INFO source/source_main listener count on /radio.opus now 1
+[2026-12-09  10:33:21] INFO fserve/fserve_client_create checking for file /favicon.ico (/usr/share/icecast2/web/favicon.ico)
+[2026-12-09  10:33:21] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/favicon.ico" No such file or directory
+[2026-12-09  10:35:00] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:35:00] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:35:00] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Fleetwood Mac - Little Lies"
+[2026-12-09  10:35:00] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:36:16] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:36:16] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  10:36:16] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:36:27] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:36:31] INFO source/source_main listener count on /radio.mp3 now 3
+[2026-12-09  10:36:31] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:36:48] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:36:50] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:37:06] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:37:11] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:37:54] INFO source/send_to_listener Client 8 (127.0.0.1) has fallen too far behind, removing
+[2026-12-09  10:37:54] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  10:38:35] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:38:35] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:38:35] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Freddie Mercury - Love Kills"
+[2026-12-09  10:38:35] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:42:59] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:42:59] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:42:59] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:42:59] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:43:44] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:43:44] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:43:44] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:43:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:43:52] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:43:52] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:43:52] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:43:52] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:44:12] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:44:12] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:44:12] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Urge Overkill - Girl, You'll Be A Woman Soon"
+[2026-12-09  10:44:12] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:44:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:44:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:44:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Urge Overkill - Girl, You'll Be A Woman Soon"
+[2026-12-09  10:44:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:47:18] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:47:18] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:47:18] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Haddaway - What Is Love"
+[2026-12-09  10:47:18] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:48:06] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  10:48:06] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  10:48:06] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  10:48:06] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  10:48:06] INFO source/source_clear_source 2 active listeners on /radio.mp3 released
+[2026-12-09  10:48:06] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  10:48:06] INFO main/main Shutting down
+[2026-12-09  10:48:06] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  10:48:07] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  10:48:07] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  10:48:07] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  10:48:07] INFO yp/yp_shutdown YP thread down
+[2026-12-09  10:48:07] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  10:48:15] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  10:48:15] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  10:48:15] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  10:48:18] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:18] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:18] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:18] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:21] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:21] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:22] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:22] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:24] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:24] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:27] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:48:27] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:48:27] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  10:48:27] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  10:48:27] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  10:48:27] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:48:27] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  10:48:28] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  10:48:28] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:48:30] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:48:32] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:48:32] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:48:32] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Haddaway - What Is Love"
+[2026-12-09  10:48:32] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:51:28] INFO fserve/fserve_client_create checking for file /style.css (/usr/share/icecast2/web/style.css)
+[2026-12-09  10:51:28] INFO fserve/fserve_client_create checking for file /tunein.png (/usr/share/icecast2/web/tunein.png)
+[2026-12-09  10:51:47] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  10:51:47] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  10:51:47] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  10:51:47] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  10:51:47] INFO source/source_clear_source 2 active listeners on /radio.mp3 released
+[2026-12-09  10:51:47] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  10:51:47] INFO main/main Shutting down
+[2026-12-09  10:51:47] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  10:51:48] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  10:51:48] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  10:51:48] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  10:51:48] INFO yp/yp_shutdown YP thread down
+[2026-12-09  10:51:49] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  10:52:04] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  10:52:04] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  10:52:04] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  10:52:04] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:04] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:04] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:04] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:07] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:07] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:07] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:07] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:10] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:10] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:10] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:10] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:13] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:52:13] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:52:14] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  10:52:14] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  10:52:14] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  10:52:14] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:52:14] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  10:52:15] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  10:52:15] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:52:16] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:52:19] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:52:19] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:52:19] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Laura Branigan - Self Control"
+[2026-12-09  10:52:19] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:52:50] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:52:50] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:52:50] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Laura Branigan - Self Control"
+[2026-12-09  10:52:50] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:52:54] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:52:54] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:52:54] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Laura Branigan - Self Control"
+[2026-12-09  10:52:54] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:53:43] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-09  10:53:43] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-09  10:53:43] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-09  10:53:43] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-09  10:53:43] INFO source/source_clear_source 2 active listeners on /radio.mp3 released
+[2026-12-09  10:53:43] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-09  10:53:43] INFO main/main Shutting down
+[2026-12-09  10:53:43] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-09  10:53:44] INFO slave/_slave_thread shutting down current relays
+[2026-12-09  10:53:44] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-09  10:53:44] INFO auth/auth_shutdown Auth shutdown
+[2026-12-09  10:53:44] INFO yp/yp_shutdown YP thread down
+[2026-12-09  10:53:45] INFO stats/stats_shutdown stats thread finished
+[2026-12-09  10:54:34] INFO main/main Icecast 2.4.4 server started
+[2026-12-09  10:54:34] INFO yp/yp_update_thread YP update thread started
+[2026-12-09  10:54:34] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-09  10:54:34] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:54:34] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:54:34] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:54:34] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:54:37] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:54:37] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:54:40] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:54:40] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:54:41] INFO fserve/fserve_client_create checking for file /radio.mp3 (/usr/share/icecast2/web/radio.mp3)
+[2026-12-09  10:54:41] WARN fserve/fserve_client_create req for file "/usr/share/icecast2/web/radio.mp3" No such file or directory
+[2026-12-09  10:54:43] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-09  10:54:43] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-09  10:54:43] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-09  10:54:43] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:54:43] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-09  10:54:44] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-09  10:54:44] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  10:54:45] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  10:54:48] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:54:48] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:54:48] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Laura Branigan - Self Control"
+[2026-12-09  10:54:48] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:57:01] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:57:01] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:57:01] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  10:57:01] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  10:58:07] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  10:58:07] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  10:58:07] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Milli Vanilli - Girl You Know It's True"
+[2026-12-09  10:58:07] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:02:03] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:02:03] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:02:03] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Modern Talking - Brother Louie"
+[2026-12-09  11:02:03] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:05:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:05:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:05:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Modern Talking - Cheri Cheri Lady"
+[2026-12-09  11:05:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:09:00] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:09:00] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:09:00] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  11:09:00] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:10:06] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:10:06] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:10:06] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Modern Talking - You're my heart, you're my soul"
+[2026-12-09  11:10:06] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:13:26] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:13:26] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:13:26] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ralph Tresvant - Sensitivity"
+[2026-12-09  11:13:26] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:18:03] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:18:03] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:18:03] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Rick Astley - Never Gonna Give You Up"
+[2026-12-09  11:18:03] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:21:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:21:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:21:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  11:21:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:22:08] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-09  11:22:15] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-09  11:22:39] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:22:39] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:22:39] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Sade - Smooth Operator - 1984"
+[2026-12-09  11:22:39] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:26:54] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:26:54] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:26:54] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Michael Jackson - Smooth Criminal"
+[2026-12-09  11:26:54] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:31:09] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:31:10] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:31:10] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "The Weeknd - Blinding Lights"
+[2026-12-09  11:31:10] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:34:26] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:34:26] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:34:26] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-09  11:34:26] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:35:34] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:35:34] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:35:34] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Michael Jackson - Thriller"
+[2026-12-09  11:35:34] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:40:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:40:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:40:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Whitney Houston - I Will Always Love You"
+[2026-12-09  11:40:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-09  11:45:20] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-09  11:45:20] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-09  11:45:20] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Kate Bush - Running Up That Hill"
+[2026-12-09  11:45:20] INFO format-opus/initial_opus_page seen initial opus header

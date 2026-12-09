@@ -121,7 +121,7 @@ function validateAndNormalizeSchedules(schedules) {
 const ALLOWED_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const VALID_ACCENTS = new Set(['amber', 'emerald', 'sky', 'rose', 'violet']);
 
-export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandingDir }) {
+export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandingDir, icecastManager }) {
   const router = express.Router();
   const requireAdmin = makeRequireAdmin(secret, db);
 
@@ -631,7 +631,7 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
       `)
       .run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, now);
 
-    broadcaster.notifyAdminChange();
+    broadcaster.notifyAdminChange(mode === 'next' ? 'flush' : 'skip');
     res.status(201).json({ id: Number(info.lastInsertRowid), playAtMs, endsAtMs });
   });
 
@@ -847,40 +847,6 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     res.json({ ok: true });
   });
 
-  router.post('/tracks/:id/announce', requireAdmin, (req, res) => {
-    const id = Number(req.params.id);
-    const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
-    if (!track || Number(track.duration_ms) <= 0) {
-      return res.status(404).json({ error: 'Track not found' });
-    }
-    const now = Date.now();
-    const mode = req.body?.mode === 'immediate' ? 'immediate' : 'next';
-    let playAtMs = now;
-    if (mode === 'next') {
-      const curState = broadcaster.buildFullState(now);
-      let nextAvail = curState.onAir && curState.playback ? curState.playback.trackEndsAtMs : now;
-      const lastQueued = db
-        .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
-        .get(now);
-      if (lastQueued?.max_end && Number(lastQueued.max_end) > nextAvail) {
-        nextAvail = Number(lastQueued.max_end);
-      }
-      playAtMs = nextAvail;
-    }
-    const endsAtMs = playAtMs + Number(track.duration_ms);
-    const info = db
-      .prepare(`
-        INSERT INTO song_requests (
-          listener_name, track_id, requested_title, requested_artist,
-          dedication_note, status, play_at_ms, ends_at_ms, created_at, updated_at
-        ) VALUES ('Studio DJ', ?, ?, ?, 'Live Studio Announcement', 'queued', ?, ?, ?, ?)
-      `)
-      .run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, now);
-
-    broadcaster.notifyAdminChange();
-    res.status(201).json({ id: Number(info.lastInsertRowid), playAtMs, endsAtMs });
-  });
-
   // --- Schedule Simulator & Station Settings ---
   router.get('/schedule/simulate', requireAdmin, (req, res) => {
     const { date, time } = req.query;
@@ -899,7 +865,10 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
   });
 
   router.get('/station', requireAdmin, (_req, res) => {
-    res.json({ station: broadcaster.getStationSettings() });
+    res.json({
+      station: broadcaster.getStationSettings(),
+      icecastRuntime: icecastManager?.getStatus?.() || null,
+    });
   });
 
   router.put('/station', requireAdmin, (req, res) => {
@@ -918,6 +887,8 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
       donation_link,
       crossfade_seconds,
       audio_limiter_enabled,
+      broadcast_mode,
+      icecast_stream_url,
     } = req.body || {};
     const upsert = db.prepare(
       'INSERT INTO station_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
@@ -971,8 +942,20 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
         audio_limiter_enabled === true || audio_limiter_enabled === '1' ? '1' : '0'
       );
     }
+    if (broadcast_mode !== undefined) {
+      upsert.run('broadcast_mode', broadcast_mode === 'icecast' ? 'icecast' : 'direct');
+    }
+    if (icecast_stream_url !== undefined) {
+      const cleaned = String(icecast_stream_url).trim().slice(0, 500);
+      if (cleaned === '' || /^https?:\/\//i.test(cleaned)) {
+        upsert.run('icecast_stream_url', cleaned);
+      }
+    }
     broadcaster.notifyAdminChange();
-    res.json({ station: broadcaster.getStationSettings() });
+    res.json({
+      station: broadcaster.getStationSettings(),
+      icecastRuntime: icecastManager?.getStatus?.() || null,
+    });
   });
 
   router.get('/backup', requireAdmin, (_req, res) => {
@@ -1141,7 +1124,7 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     `).run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, id);
 
     const updated = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
-    broadcaster.notifyAdminChange();
+    broadcaster.notifyAdminChange(mode === 'next' ? 'flush' : 'skip');
     res.json({ request: updated });
   });
 
@@ -1158,79 +1141,11 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     res.json({ ok: true });
   });
 
-  router.post('/tracks/:id/announce', requireAdmin, (req, res) => {
-    const id = Number(req.params.id);
-    const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
-    if (!track || Number(track.duration_ms) <= 0) {
-      return res.status(404).json({ error: 'Track not found' });
-    }
-    const now = Date.now();
-    const mode = req.body?.mode === 'immediate' ? 'immediate' : 'next';
-    let playAtMs = now;
-    if (mode === 'next') {
-      const curState = broadcaster.buildFullState(now);
-      let nextAvail = curState.onAir && curState.playback ? curState.playback.trackEndsAtMs : now;
-      const lastQueued = db
-        .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
-        .get(now);
-      if (lastQueued?.max_end && Number(lastQueued.max_end) > nextAvail) {
-        nextAvail = Number(lastQueued.max_end);
-      }
-      playAtMs = nextAvail;
-    }
-    const endsAtMs = playAtMs + Number(track.duration_ms);
-    const info = db
-      .prepare(`
-        INSERT INTO song_requests (
-          listener_name, track_id, requested_title, requested_artist,
-          dedication_note, status, play_at_ms, ends_at_ms, created_at, updated_at
-        ) VALUES ('Studio DJ', ?, ?, ?, 'Live Studio Announcement', 'queued', ?, ?, ?, ?)
-      `)
-      .run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, now);
-
-    broadcaster.notifyAdminChange();
-    res.status(201).json({ id: Number(info.lastInsertRowid), playAtMs, endsAtMs });
-  });
-
   router.delete('/requests/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
     db.prepare('DELETE FROM song_requests WHERE id = ?').run(id);
     broadcaster.notifyAdminChange();
     res.json({ ok: true });
-  });
-
-  router.post('/tracks/:id/announce', requireAdmin, (req, res) => {
-    const id = Number(req.params.id);
-    const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
-    if (!track || Number(track.duration_ms) <= 0) {
-      return res.status(404).json({ error: 'Track not found' });
-    }
-    const now = Date.now();
-    const mode = req.body?.mode === 'immediate' ? 'immediate' : 'next';
-    let playAtMs = now;
-    if (mode === 'next') {
-      const curState = broadcaster.buildFullState(now);
-      let nextAvail = curState.onAir && curState.playback ? curState.playback.trackEndsAtMs : now;
-      const lastQueued = db
-        .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
-        .get(now);
-      if (lastQueued?.max_end && Number(lastQueued.max_end) > nextAvail) {
-        nextAvail = Number(lastQueued.max_end);
-      }
-      playAtMs = nextAvail;
-    }
-    const endsAtMs = playAtMs + Number(track.duration_ms);
-    const info = db
-      .prepare(`
-        INSERT INTO song_requests (
-          listener_name, track_id, requested_title, requested_artist,
-          dedication_note, status, play_at_ms, ends_at_ms, created_at, updated_at
-        ) VALUES ('Studio DJ', ?, ?, ?, 'Live Studio Announcement', 'queued', ?, ?, ?, ?)
-      `)
-      .run(track.id, track.title, track.artist, playAtMs, endsAtMs, now, now);
-
-    broadcaster.notifyAdminChange();
-    res.status(201).json({ id: Number(info.lastInsertRowid), playAtMs, endsAtMs });
   });
 
   return router;

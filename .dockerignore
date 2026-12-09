@@ -1,6 +1,7 @@
 node_modules
-client/dist
 data
 uploads
+client/dist
+golang/dist
+golang/radio-for-all
 .git
-.env

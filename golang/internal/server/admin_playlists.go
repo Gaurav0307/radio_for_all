@@ -524,7 +524,11 @@ func (s *Server) handleAdminSimulateSchedule(w http.ResponseWriter, r *http.Requ
 }
 
 func (s *Server) handleAdminGetStation(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
-	writeJSON(w, http.StatusOK, map[string]any{"station": s.Broadcaster.GetStationSettings()})
+	res := map[string]any{"station": s.Broadcaster.GetStationSettings()}
+	if s.IcecastMgr != nil {
+		res["icecastRuntime"] = s.IcecastMgr.GetStatus()
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 var validAccents = map[string]bool{
@@ -587,6 +591,8 @@ func (s *Server) handleAdminUpdateStation(w http.ResponseWriter, r *http.Request
 		DonationLink         *string `json:"donation_link"`
 		CrossfadeSeconds     any     `json:"crossfade_seconds"`
 		AudioLimiterEnabled  any     `json:"audio_limiter_enabled"`
+		BroadcastMode        *string `json:"broadcast_mode"`
+		IcecastStreamURL     *string `json:"icecast_stream_url"`
 	}
 	if err := decodeJSONBody(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid JSON body")
@@ -653,9 +659,27 @@ func (s *Server) handleAdminUpdateStation(w http.ResponseWriter, r *http.Request
 	if body.AudioLimiterEnabled != nil {
 		upsert("audio_limiter_enabled", asBoolFlag(body.AudioLimiterEnabled))
 	}
+	if body.BroadcastMode != nil {
+		mode := "direct"
+		if strings.TrimSpace(*body.BroadcastMode) == "icecast" {
+			mode = "icecast"
+		}
+		upsert("broadcast_mode", mode)
+	}
+	if body.IcecastStreamURL != nil {
+		cleaned := truncStr(*body.IcecastStreamURL, 500)
+		lower := strings.ToLower(cleaned)
+		if cleaned == "" || strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+			upsert("icecast_stream_url", cleaned)
+		}
+	}
 
 	s.Broadcaster.NotifyAdminChange()
-	writeJSON(w, http.StatusOK, map[string]any{"station": s.Broadcaster.GetStationSettings()})
+	res := map[string]any{"station": s.Broadcaster.GetStationSettings()}
+	if s.IcecastMgr != nil {
+		res["icecastRuntime"] = s.IcecastMgr.GetStatus()
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) handleAdminBackup(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
@@ -925,7 +949,11 @@ func (s *Server) handleAdminApproveRequest(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	s.Broadcaster.NotifyAdminChange()
+	changeMode := "skip"
+	if body.Mode != "immediate" {
+		changeMode = "flush"
+	}
+	s.Broadcaster.NotifyAdminChangeWithMode(changeMode)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"request": publicRequestItem{
 			ID:              id,

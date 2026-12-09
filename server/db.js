@@ -167,6 +167,8 @@ export function initDatabase(dbPath) {
   insertSetting.run('donation_qr_image', '');
   insertSetting.run('crossfade_seconds', '2');
   insertSetting.run('audio_limiter_enabled', '1');
+  insertSetting.run('broadcast_mode', 'direct');
+  insertSetting.run('icecast_stream_url', '');
 
   // Seed initial admin if none exist
   const adminCount = db.prepare('SELECT COUNT(*) AS cnt FROM admins').get().cnt;

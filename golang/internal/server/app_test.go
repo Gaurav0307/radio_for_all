@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -345,6 +346,113 @@ func TestEndToEndGoSingleBinaryServer(t *testing.T) {
 	}
 	if !found["radio.db"] || !found["station_export.json"] {
 		t.Fatalf("expected radio.db and station_export.json in backup zip, got %+v", found)
+	}
+
+	// 9. Liquidsoap bridge, .m3u playlist, and Icecast /stream proxy
+	liqResp, _ := http.Get(ts.URL + "/api/internal/liquidsoap/next")
+	var liqData struct {
+		OnAir       bool   `json:"onAir"`
+		AnnotateURI string `json:"annotateUri"`
+	}
+	_ = json.NewDecoder(liqResp.Body).Decode(&liqData)
+	liqResp.Body.Close()
+	if liqResp.StatusCode != 200 || !liqData.OnAir || !strings.HasPrefix(liqData.AnnotateURI, "annotate:") {
+		t.Fatalf("unexpected liquidsoap bridge response: status=%d data=%+v", liqResp.StatusCode, liqData)
+	}
+
+	m3uResp, _ := http.Get(ts.URL + "/api/radio/stream.m3u")
+	m3uBytes, _ := io.ReadAll(m3uResp.Body)
+	m3uResp.Body.Close()
+	if m3uResp.StatusCode != 200 || !strings.Contains(string(m3uBytes), "#EXTM3U") || !strings.Contains(string(m3uBytes), "/stream") {
+		t.Fatalf("unexpected m3u response: status=%d body=%s", m3uResp.StatusCode, string(m3uBytes))
+	}
+
+	mockIce := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "audio/mpeg")
+		_, _ = w.Write([]byte("MOCK-ICECAST-BYTES"))
+	}))
+	defer mockIce.Close()
+
+	iceCfg, _ := json.Marshal(map[string]any{
+		"broadcast_mode":     "icecast",
+		"icecast_stream_url": mockIce.URL + "/radio.mp3",
+	})
+	iceCfgResp := doAuthReq("PUT", ts.URL+"/api/admin/station", bytes.NewReader(iceCfg), "application/json")
+	iceCfgResp.Body.Close()
+	if iceCfgResp.StatusCode != 200 {
+		t.Fatalf("expected 200 updating broadcast_mode, got %d", iceCfgResp.StatusCode)
+	}
+
+	relayResp, _ := http.Get(ts.URL + "/stream")
+	relayBytes, _ := io.ReadAll(relayResp.Body)
+	relayResp.Body.Close()
+	if relayResp.StatusCode != 200 || string(relayBytes) != "MOCK-ICECAST-BYTES" {
+		t.Fatalf("unexpected /stream proxy response: status=%d body=%s", relayResp.StatusCode, string(relayBytes))
+	}
+
+	cueResp, _ := http.Get(ts.URL + "/api/internal/liquidsoap/next")
+	var cueInfo struct {
+		CueID   string `json:"cueId"`
+		TrackID int64  `json:"trackId"`
+	}
+	_ = json.NewDecoder(cueResp.Body).Decode(&cueInfo)
+	cueResp.Body.Close()
+	if cueResp.StatusCode != 200 || cueInfo.CueID == "" {
+		t.Fatalf("expected valid cueId, got status=%d info=%+v", cueResp.StatusCode, cueInfo)
+	}
+	npBody, _ := json.Marshal(map[string]any{"cueId": cueInfo.CueID, "trackId": cueInfo.TrackID, "delayMs": 0})
+	npResp, _ := http.Post(ts.URL+"/api/internal/liquidsoap/now-playing", "application/json", bytes.NewReader(npBody))
+	npResp.Body.Close()
+	if npResp.StatusCode != 200 {
+		t.Fatalf("expected 200 from now-playing, got %d", npResp.StatusCode)
+	}
+	syncedResp, _ := http.Get(ts.URL + "/api/radio/state")
+	var syncedSt struct {
+		Track    scheduler.TrackInfo    `json:"track"`
+		Playback scheduler.PlaybackInfo `json:"playback"`
+	}
+	_ = json.NewDecoder(syncedResp.Body).Decode(&syncedSt)
+	syncedResp.Body.Close()
+	if syncedSt.Track.ID != cueInfo.TrackID || syncedSt.Playback.TrackOffsetMs >= 1000 {
+		t.Fatalf("expected synced state after now-playing webhook, got %+v", syncedSt)
+	}
+
+	// Verify /poll returns FLUSH on Air Next, SKIP on immediate admin change, then OK
+	flushAnnBody, _ := json.Marshal(map[string]string{"mode": "next"})
+	flushAnnResp := doAuthReq("POST", ts.URL+"/api/admin/tracks/"+jsonNumber(track.ID)+"/announce", bytes.NewReader(flushAnnBody), "application/json")
+	flushAnnResp.Body.Close()
+	pollFlushResp, _ := http.Get(ts.URL + "/api/internal/liquidsoap/poll?cueId=" + cueInfo.CueID)
+	pollFlushBytes, _ := io.ReadAll(pollFlushResp.Body)
+	pollFlushResp.Body.Close()
+	if string(pollFlushBytes) != "FLUSH" {
+		t.Fatalf("expected FLUSH from poll, got %q", string(pollFlushBytes))
+	}
+
+	immAnnBody, _ := json.Marshal(map[string]string{"mode": "immediate"})
+	immAnnResp := doAuthReq("POST", ts.URL+"/api/admin/tracks/"+jsonNumber(track.ID)+"/announce", bytes.NewReader(immAnnBody), "application/json")
+	immAnnResp.Body.Close()
+	pollSkipResp, _ := http.Get(ts.URL + "/api/internal/liquidsoap/poll?cueId=" + cueInfo.CueID)
+	pollSkipBytes, _ := io.ReadAll(pollSkipResp.Body)
+	pollSkipResp.Body.Close()
+	if string(pollSkipBytes) != "SKIP" {
+		t.Fatalf("expected SKIP from poll, got %q", string(pollSkipBytes))
+	}
+
+	// Switch back cleanly from icecast -> direct mode
+	directCfg, _ := json.Marshal(map[string]any{"broadcast_mode": "direct"})
+	directCfgResp := doAuthReq("PUT", ts.URL+"/api/admin/station", bytes.NewReader(directCfg), "application/json")
+	directCfgResp.Body.Close()
+	if directCfgResp.StatusCode != 200 {
+		t.Fatalf("expected 200 reverting to direct mode, got %d", directCfgResp.StatusCode)
+	}
+	directStResp, _ := http.Get(ts.URL + "/api/radio/state")
+	var directSt struct {
+		Station map[string]any `json:"station"`
+	}
+	_ = json.NewDecoder(directStResp.Body).Decode(&directSt)
+	directStResp.Body.Close()
+	if directSt.Station["broadcast_mode"] != "direct" {
+		t.Fatalf("expected broadcast_mode=direct, got %v", directSt.Station["broadcast_mode"])
 	}
 }
 

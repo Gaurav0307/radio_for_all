@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../server/app.js';
@@ -325,6 +326,93 @@ test('End-to-end Admin auth, WAV upload, scheduled playlist broadcast & Range st
     assert.equal(zipBytes.subarray(0, 4).toString('latin1'), 'PK\x03\x04');
     assert.ok(zipBytes.includes(Buffer.from('radio.db')));
     assert.ok(zipBytes.includes(Buffer.from('station_export.json')));
+
+    // 13. Liquidsoap dynamic source bridge, .m3u playlist, and Icecast /stream proxy
+    const liqRes = await fetch(`${baseUrl}/api/internal/liquidsoap/next`);
+    assert.equal(liqRes.status, 200);
+    const liqData = await liqRes.json();
+    assert.equal(liqData.onAir, true);
+    assert.ok(liqData.annotateUri.startsWith('annotate:'));
+    assert.ok(liqData.annotateUri.includes('liq_amplify='));
+
+    const liqTxtRes = await fetch(`${baseUrl}/api/internal/liquidsoap/next?format=annotate`);
+    assert.equal(liqTxtRes.status, 200);
+    assert.ok((await liqTxtRes.text()).startsWith('annotate:'));
+
+    const m3uRes = await fetch(`${baseUrl}/api/radio/stream.m3u`);
+    assert.equal(m3uRes.status, 200);
+    const m3uBody = await m3uRes.text();
+    assert.ok(m3uBody.includes('#EXTM3U'));
+    assert.ok(m3uBody.includes('/stream'));
+
+    const mockIcecast = http.createServer((_req, rRes) => {
+      rRes.writeHead(200, { 'Content-Type': 'audio/mpeg' });
+      rRes.end(Buffer.from('MOCK-ICECAST-BYTES'));
+    });
+    await new Promise((resolve) => mockIcecast.listen(0, '127.0.0.1', resolve));
+    try {
+      const icePort = mockIcecast.address().port;
+      const modeRes = await fetch(`${baseUrl}/api/admin/station`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+        body: JSON.stringify({
+          broadcast_mode: 'icecast',
+          icecast_stream_url: `http://127.0.0.1:${icePort}/radio.mp3`,
+        }),
+      });
+      assert.equal(modeRes.status, 200);
+      const relayRes = await fetch(`${baseUrl}/stream`);
+      assert.equal(relayRes.status, 200);
+      assert.equal(await relayRes.text(), 'MOCK-ICECAST-BYTES');
+
+      const cueRes = await fetch(`${baseUrl}/api/internal/liquidsoap/next`);
+      assert.equal(cueRes.status, 200);
+      const cueData = await cueRes.json();
+      assert.ok(cueData.cueId);
+      const npRes = await fetch(`${baseUrl}/api/internal/liquidsoap/now-playing`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cueId: cueData.cueId, trackId: cueData.trackId, delayMs: 0 }),
+      });
+      assert.equal(npRes.status, 200);
+      const syncedState = await (await fetch(`${baseUrl}/api/radio/state`)).json();
+      assert.equal(syncedState.track.id, cueData.trackId);
+      assert.ok(syncedState.playback.trackOffsetMs < 1000);
+
+      // Queue distinct track via Air Next while in Icecast mode -> poll returns FLUSH and next cue picks it up
+      const distinctId = mixedData.tracks[0].id;
+      const airNextRes = await fetch(`${baseUrl}/api/admin/tracks/${distinctId}/announce`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+        body: JSON.stringify({ mode: 'next' }),
+      });
+      assert.equal(airNextRes.status, 201);
+      assert.equal(await (await fetch(`${baseUrl}/api/internal/liquidsoap/poll?cueId=${cueData.cueId}`)).text(), 'FLUSH');
+      const nextCue = await (await fetch(`${baseUrl}/api/internal/liquidsoap/next`)).json();
+      assert.equal(nextCue.trackId, distinctId);
+
+      // Admin immediate announcement -> poll returns SKIP so Liquidsoap cuts over cleanly
+      const airImmRes = await fetch(`${baseUrl}/api/admin/tracks/${distinctId}/announce`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+        body: JSON.stringify({ mode: 'immediate' }),
+      });
+      assert.equal(airImmRes.status, 201);
+      assert.equal(await (await fetch(`${baseUrl}/api/internal/liquidsoap/poll?cueId=${cueData.cueId}`)).text(), 'SKIP');
+      assert.equal(await (await fetch(`${baseUrl}/api/internal/liquidsoap/poll?cueId=${cueData.cueId}`)).text(), 'OK');
+
+      // Switch back to Direct Mode cleanly
+      const directModeRes = await fetch(`${baseUrl}/api/admin/station`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+        body: JSON.stringify({ broadcast_mode: 'direct' }),
+      });
+      assert.equal(directModeRes.status, 200);
+      const backToDirect = await (await fetch(`${baseUrl}/api/radio/state`)).json();
+      assert.equal(backToDirect.station.broadcast_mode, 'direct');
+    } finally {
+      await new Promise((resolve) => mockIcecast.close(resolve));
+    }
   } finally {
     broadcaster.stop();
     await new Promise((resolve) => server.close(resolve));

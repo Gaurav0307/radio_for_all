@@ -69,6 +69,8 @@ export default function AdminView({ onBackToRadio }) {
     jingle_interval_tracks: '0',
     crossfade_seconds: '2',
     audio_limiter_enabled: '1',
+    broadcast_mode: 'direct',
+    icecast_stream_url: '',
     requests_enabled: '1',
     artworkUrl: null,
     donation_enabled: '0',
@@ -77,6 +79,7 @@ export default function AdminView({ onBackToRadio }) {
     donation_link: '',
     donationQrUrl: null,
   });
+  const [icecastRuntime, setIcecastRuntime] = useState(null);
   const [upcoming, setUpcoming] = useState([]);
   const [requests, setRequests] = useState([]);
   const [requestTrackMap, setRequestTrackMap] = useState({});
@@ -146,6 +149,7 @@ export default function AdminView({ onBackToRadio }) {
       if (stRes.ok) {
         const d = await stRes.json();
         if (d.station) setStation(d.station);
+        if (d.icecastRuntime) setIcecastRuntime(d.icecastRuntime);
       }
       if (liveRes.ok) {
         setLiveState(await liveRes.json());
@@ -188,6 +192,19 @@ export default function AdminView({ onBackToRadio }) {
     });
     return () => es.close();
   }, [admin]);
+
+  useEffect(() => {
+    if (!admin || icecastRuntime?.state !== 'starting') return;
+    const t = setTimeout(() => {
+      fetch('/api/admin/station')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.icecastRuntime) setIcecastRuntime(d.icecastRuntime);
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [admin, icecastRuntime?.state, icecastRuntime?.message]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -499,6 +516,8 @@ export default function AdminView({ onBackToRadio }) {
       body: JSON.stringify(station),
     });
     if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      if (d?.icecastRuntime) setIcecastRuntime(d.icecastRuntime);
       setStationNotice('Station details updated.');
       loadAdminData();
       setTimeout(() => setStationNotice(''), 3000);
@@ -1851,6 +1870,96 @@ export default function AdminView({ onBackToRadio }) {
                       {station.audio_limiter_enabled !== '0' ? 'Enabled' : 'Bypassed'}
                     </button>
                   </div>
+                </div>
+
+                {/* Broadcast Delivery Engine (Direct vs Icecast + Liquidsoap) */}
+                <div className="pt-2 space-y-2.5">
+                  <div className="text-xs font-medium text-zinc-300">Broadcast Delivery Mode</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setStation((s) => ({ ...s, broadcast_mode: 'direct' }))}
+                      className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                        (station.broadcast_mode || 'direct') !== 'icecast'
+                          ? 'bg-amber-500/15 border-amber-500/60 text-white'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">Direct Sync Engine (Default)</div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                        Zero dependencies; browser mixes crossfades, LUFS trim & 3-band EQ.
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStation((s) => ({ ...s, broadcast_mode: 'icecast' }))}
+                      className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                        station.broadcast_mode === 'icecast'
+                          ? 'bg-sky-500/15 border-sky-500/60 text-white'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">Icecast + Liquidsoap Stream</div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                        Continuous FFmpeg-mastered live relay via <code className="text-zinc-300">/stream</code> + VLC support.
+                      </div>
+                    </button>
+                  </div>
+
+                  {station.broadcast_mode === 'icecast' && (
+                    <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2.5">
+                      {icecastRuntime && (
+                        <div
+                          className={`px-3 py-2 rounded-lg border text-[11px] flex items-center gap-2 ${
+                            icecastRuntime.state === 'running'
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                              : icecastRuntime.state === 'starting'
+                                ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
+                                : icecastRuntime.state === 'external'
+                                  ? 'bg-zinc-900 border-zinc-700 text-zinc-300'
+                                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              icecastRuntime.state === 'running'
+                                ? 'bg-emerald-400 animate-pulse'
+                                : icecastRuntime.state === 'starting'
+                                  ? 'bg-sky-400 animate-pulse'
+                                  : icecastRuntime.state === 'external'
+                                    ? 'bg-zinc-400'
+                                    : 'bg-rose-400'
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="font-medium truncate">
+                              {icecastRuntime.message || `Status: ${icecastRuntime.state}`}
+                            </div>
+                            {icecastRuntime.state === 'running' && (
+                              <div className="text-[10px] opacity-80">
+                                Mount: {icecastRuntime.streamUrl} &bull; Harbor DJ Port: {icecastRuntime.harborPort || 8005}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      <label className="block text-xs text-zinc-400">
+                        Icecast Upstream Mount URL (proxied through <code className="text-zinc-300">/stream</code>)
+                      </label>
+                      <input
+                        type="text"
+                        value={station.icecast_stream_url || ''}
+                        onChange={(e) =>
+                          setStation((s) => ({ ...s, icecast_stream_url: e.target.value }))
+                        }
+                        placeholder="Leave blank for automatic built-in Icecast2 + Liquidsoap"
+                        className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-white"
+                      />
+                      <p className="text-[11px] text-zinc-500">
+                        Leave blank to automatically start local Icecast2 + Liquidsoap + FFmpeg alongside the server (or enter a custom URL / use <code className="text-zinc-400">ICECAST_STREAM_URL</code>).
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 

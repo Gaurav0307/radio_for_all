@@ -7,12 +7,14 @@ import (
 
 	"radio_for_all/internal/auth"
 	"radio_for_all/internal/broadcaster"
+	"radio_for_all/internal/icecast"
 )
 
 type Server struct {
 	DB          *sql.DB
 	Secret      string
 	Broadcaster *broadcaster.Broadcaster
+	IcecastMgr  *icecast.Manager
 	UploadsDir  string
 	BrandingDir string
 }
