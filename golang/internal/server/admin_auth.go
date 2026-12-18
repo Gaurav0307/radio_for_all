@@ -38,13 +38,13 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var id int64
+	var id, tokenVer int64
 	var uname, pwHash string
 	var mustChange int
 	err := s.DB.QueryRow(
-		"SELECT id, username, password_hash, must_change_password FROM admins WHERE username = ?",
+		"SELECT id, username, password_hash, must_change_password, COALESCE(token_version, 1) FROM admins WHERE username = ?",
 		username,
-	).Scan(&id, &uname, &pwHash, &mustChange)
+	).Scan(&id, &uname, &pwHash, &mustChange, &tokenVer)
 	if err == sql.ErrNoRows || !auth.VerifyPassword(body.Password, pwHash) {
 		writeError(w, http.StatusUnauthorized, "Invalid username or password")
 		return
@@ -53,7 +53,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := auth.CreateSessionToken(id, uname, s.Secret)
+	token, err := auth.CreateSessionTokenWithVersion(id, uname, tokenVer, s.Secret)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Failed to create session")
 		return
@@ -109,14 +109,16 @@ func (s *Server) handleAdminChangePassword(w http.ResponseWriter, r *http.Reques
 	}
 
 	if _, err := s.DB.Exec(
-		"UPDATE admins SET username = ?, password_hash = ?, must_change_password = 0 WHERE id = ?",
+		"UPDATE admins SET username = ?, password_hash = ?, must_change_password = 0, token_version = COALESCE(token_version, 1) + 1 WHERE id = ?",
 		targetUsername, newHash, admin.ID,
 	); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	token, err := auth.CreateSessionToken(admin.ID, targetUsername, s.Secret)
+	var nextVer int64 = 2
+	_ = s.DB.QueryRow("SELECT COALESCE(token_version, 1) FROM admins WHERE id = ?", admin.ID).Scan(&nextVer)
+	token, err := auth.CreateSessionTokenWithVersion(admin.ID, targetUsername, nextVer, s.Secret)
 	if err == nil {
 		auth.SetSessionCookie(w, token)
 	}

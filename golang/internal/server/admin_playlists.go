@@ -131,19 +131,25 @@ func validateAndNormalizeSchedules(inputs []scheduleInput) ([]normalizedSchedule
 	return out, nil
 }
 
-func (s *Server) savePlaylistTracksAndSchedules(playlistID int64, trackIDs []int64, schedules []normalizedSchedule) {
-	_, _ = s.DB.Exec("DELETE FROM playlist_tracks WHERE playlist_id = ?", playlistID)
+func savePlaylistTx(tx *sql.Tx, playlistID int64, trackIDs []int64, schedules []normalizedSchedule) error {
+	if _, err := tx.Exec("DELETE FROM playlist_tracks WHERE playlist_id = ?", playlistID); err != nil {
+		return err
+	}
 	for idx, tid := range trackIDs {
 		var exists int64
-		if err := s.DB.QueryRow("SELECT id FROM tracks WHERE id = ?", tid).Scan(&exists); err == nil {
-			_, _ = s.DB.Exec(
+		if err := tx.QueryRow("SELECT id FROM tracks WHERE id = ?", tid).Scan(&exists); err == nil {
+			if _, err := tx.Exec(
 				"INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)",
 				playlistID, tid, idx,
-			)
+			); err != nil {
+				return err
+			}
 		}
 	}
 
-	_, _ = s.DB.Exec("DELETE FROM schedules WHERE playlist_id = ?", playlistID)
+	if _, err := tx.Exec("DELETE FROM schedules WHERE playlist_id = ?", playlistID); err != nil {
+		return err
+	}
 	now := time.Now().UnixMilli()
 	for _, sc := range schedules {
 		var sd any
@@ -158,11 +164,34 @@ func (s *Server) savePlaylistTracksAndSchedules(playlistID int64, trackIDs []int
 		if sc.endTime != nil {
 			et = *sc.endTime
 		}
-		_, _ = s.DB.Exec(`
+		if _, err := tx.Exec(`
 			INSERT INTO schedules (playlist_id, schedule_type, specific_date, days_of_week, start_time, end_time, enabled, created_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-		`, playlistID, sc.scheduleType, sd, dow, sc.startTime, et, sc.enabled, now)
+		`, playlistID, sc.scheduleType, sd, dow, sc.startTime, et, sc.enabled, now); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+type flexInt64 int64
+
+func (f *flexInt64) UnmarshalJSON(b []byte) error {
+	var n int64
+	if err := json.Unmarshal(b, &n); err == nil {
+		*f = flexInt64(n)
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		parsed, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
+		if err != nil {
+			return err
+		}
+		*f = flexInt64(parsed)
+		return nil
+	}
+	return fmt.Errorf("invalid integer ID")
 }
 
 func (s *Server) handleAdminGetPlaylists(w http.ResponseWriter, _ *http.Request, _ *auth.AdminUser) {
@@ -212,7 +241,7 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 		Shuffle       bool            `json:"shuffle"`
 		IntroJingleID any             `json:"introJingleId"`
 		JingleEveryN  int             `json:"jingleEveryN"`
-		TrackIDs      []int64         `json:"trackIds"`
+		TrackIDs      []flexInt64     `json:"trackIds"`
 		Schedules     []scheduleInput `json:"schedules"`
 	}
 	if err := decodeJSONBody(r, &body); err != nil {
@@ -240,10 +269,20 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	tx, err := s.DB.Begin()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	isFallback := 0
 	if body.IsFallback {
 		isFallback = 1
-		_, _ = s.DB.Exec("UPDATE playlists SET is_fallback = 0")
+		if _, err := tx.Exec("UPDATE playlists SET is_fallback = 0"); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
 	}
 	isActive := 1
 	if body.IsActive != nil && !*body.IsActive {
@@ -257,7 +296,7 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 	var validIntro any
 	if introID := parseOptionalInt64(body.IntroJingleID); introID != nil {
 		var tmp int64
-		if err := s.DB.QueryRow("SELECT id FROM tracks WHERE id = ?", *introID).Scan(&tmp); err == nil {
+		if err := tx.QueryRow("SELECT id FROM tracks WHERE id = ?", *introID).Scan(&tmp); err == nil {
 			validIntro = *introID
 		}
 	}
@@ -267,7 +306,7 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 	}
 
 	now := time.Now().UnixMilli()
-	res, err := s.DB.Exec(`
+	res, err := tx.Exec(`
 		INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, name, strings.TrimSpace(body.Description), playMode, isFallback, isActive, validIntro, everyN, shuffle, now, now)
@@ -276,7 +315,18 @@ func (s *Server) handleAdminCreatePlaylist(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	pid, _ := res.LastInsertId()
-	s.savePlaylistTracksAndSchedules(pid, body.TrackIDs, normalized)
+	rawTrackIDs := make([]int64, len(body.TrackIDs))
+	for i, tid := range body.TrackIDs {
+		rawTrackIDs[i] = int64(tid)
+	}
+	if err := savePlaylistTx(tx, pid, rawTrackIDs, normalized); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 
 	playlists, _ := scheduler.LoadPlaylistsWithDetails(s.DB)
 	var created *scheduler.Playlist
@@ -334,10 +384,13 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 		Shuffle       *bool           `json:"shuffle"`
 		IntroJingleID any             `json:"introJingleId"`
 		JingleEveryN  *int            `json:"jingleEveryN"`
-		TrackIDs      []int64         `json:"trackIds"`
+		TrackIDs      []flexInt64     `json:"trackIds"`
 		Schedules     []scheduleInput `json:"schedules"`
 	}
-	_ = json.Unmarshal(rawBytes, &body)
+	if err := json.Unmarshal(rawBytes, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid playlist field types in JSON body")
+		return
+	}
 
 	nextMode := curMode
 	if body.PlayMode != nil {
@@ -366,11 +419,21 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 	if body.Description != nil {
 		nextDesc = strings.TrimSpace(*body.Description)
 	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	nextFallback := curFallback
 	if body.IsFallback != nil {
 		if *body.IsFallback {
 			nextFallback = 1
-			_, _ = s.DB.Exec("UPDATE playlists SET is_fallback = 0 WHERE id != ?", id)
+			if _, err := tx.Exec("UPDATE playlists SET is_fallback = 0 WHERE id != ?", id); err != nil {
+				writeError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 		} else {
 			nextFallback = 0
 		}
@@ -392,7 +455,7 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 		nextIntro = nil
 		if introID := parseOptionalInt64(body.IntroJingleID); introID != nil {
 			var tmp int64
-			if err := s.DB.QueryRow("SELECT id FROM tracks WHERE id = ?", *introID).Scan(&tmp); err == nil {
+			if err := tx.QueryRow("SELECT id FROM tracks WHERE id = ?", *introID).Scan(&tmp); err == nil {
 				nextIntro = *introID
 			}
 		}
@@ -414,7 +477,7 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	if _, err := s.DB.Exec(`
+	if _, err := tx.Exec(`
 		UPDATE playlists
 		SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, shuffle = ?, updated_at = ?
 		WHERE id = ?
@@ -425,9 +488,14 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 
 	_, hasTracks := rawMap["trackIds"]
 	if hasTracks || hasSchedules {
-		targetTracks := body.TrackIDs
-		if !hasTracks {
-			tRows, err := s.DB.Query("SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC", id)
+		var targetTracks []int64
+		if hasTracks {
+			targetTracks = make([]int64, len(body.TrackIDs))
+			for i, tid := range body.TrackIDs {
+				targetTracks[i] = int64(tid)
+			}
+		} else {
+			tRows, err := tx.Query("SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC", id)
 			if err == nil {
 				for tRows.Next() {
 					var tid int64
@@ -440,7 +508,7 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 		}
 		targetScheds := normScheds
 		if !hasSchedules {
-			sRows, err := s.DB.Query("SELECT schedule_type, specific_date, days_of_week, start_time, end_time, enabled FROM schedules WHERE playlist_id = ?", id)
+			sRows, err := tx.Query("SELECT schedule_type, specific_date, days_of_week, start_time, end_time, enabled FROM schedules WHERE playlist_id = ?", id)
 			if err == nil {
 				for sRows.Next() {
 					var ns normalizedSchedule
@@ -464,7 +532,14 @@ func (s *Server) handleAdminUpdatePlaylist(w http.ResponseWriter, r *http.Reques
 				sRows.Close()
 			}
 		}
-		s.savePlaylistTracksAndSchedules(id, targetTracks, targetScheds)
+		if err := savePlaylistTx(tx, id, targetTracks, targetScheds); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
 	}
 
 	playlists, _ := scheduler.LoadPlaylistsWithDetails(s.DB)
@@ -543,6 +618,11 @@ func asBoolFlag(v any) string {
 	switch x := v.(type) {
 	case bool:
 		if x {
+			return "1"
+		}
+		return "0"
+	case float64:
+		if x != 0 {
 			return "1"
 		}
 		return "0"
@@ -698,19 +778,55 @@ func (s *Server) handleAdminBackup(w http.ResponseWriter, _ *http.Request, _ *au
 	}
 
 	playlists, _ := scheduler.LoadPlaylistsWithDetails(s.DB)
+	allTracks := []scheduler.Track{}
+	if tRows, err := s.DB.Query(`
+		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, likes_count, play_count, COALESCE(loudness_gain, 1.0), created_at
+		FROM tracks ORDER BY id ASC
+	`); err == nil {
+		for tRows.Next() {
+			var t scheduler.Track
+			var fh sql.NullString
+			if err := tRows.Scan(
+				&t.ID, &t.Filename, &t.OriginalName, &t.Title, &t.Artist, &t.Album,
+				&t.DurationMs, &t.MimeType, &t.SizeBytes, &fh, &t.IsJingle, &t.LikesCount, &t.PlayCount, &t.LoudnessGain, &t.CreatedAt,
+			); err == nil {
+				if fh.Valid {
+					v := fh.String
+					t.FileHash = &v
+				}
+				allTracks = append(allTracks, t)
+			}
+		}
+		tRows.Close()
+	}
+
 	exportPayload := map[string]any{
 		"exportedAt": time.Now().UTC().Format(time.RFC3339),
 		"station":    s.Broadcaster.GetStationSettings(),
 		"playlists":  playlists,
+		"tracks":     allTracks,
 	}
-	exportJSON, _ := json.MarshalIndent(exportPayload, "", "  ")
+	exportJSON, err := json.MarshalIndent(exportPayload, "", "  ")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 
+	var zipErr error
 	addZipFile := func(name string, data []byte) {
-		if f, err := zw.Create(name); err == nil {
-			_, _ = f.Write(data)
+		if zipErr != nil {
+			return
+		}
+		f, err := zw.Create(name)
+		if err != nil {
+			zipErr = err
+			return
+		}
+		if _, err := f.Write(data); err != nil {
+			zipErr = err
 		}
 	}
 	addZipFile("radio.db", dbBytes)
@@ -727,7 +843,13 @@ func (s *Server) handleAdminBackup(w http.ResponseWriter, _ *http.Request, _ *au
 			}
 		}
 	}
-	_ = zw.Close()
+	if err := zw.Close(); err != nil && zipErr == nil {
+		zipErr = err
+	}
+	if zipErr != nil {
+		writeError(w, http.StatusInternalServerError, "Failed to assemble backup archive: "+zipErr.Error())
+		return
+	}
 
 	dateStamp := time.Now().Format("2006-01-02")
 	w.Header().Set("Content-Type", "application/zip")
@@ -756,6 +878,11 @@ func (s *Server) handleBrandingUpload(fieldName, settingKey string) func(http.Re
 			writeError(w, http.StatusBadRequest, "Image upload failed (max 5 MB)")
 			return
 		}
+		defer func() {
+			if r.MultipartForm != nil {
+				_ = r.MultipartForm.RemoveAll()
+			}
+		}()
 		file, hdr, err := r.FormFile(fieldName)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "No image file provided")
@@ -925,7 +1052,7 @@ func (s *Server) handleAdminApproveRequest(w http.ResponseWriter, r *http.Reques
 	if body.Mode != "immediate" {
 		curState := s.Broadcaster.BuildFullState(now)
 		nextAvail := now
-		if curState.OnAir && curState.Playback != nil {
+		if curState.OnAir && curState.Playback != nil && curState.Playback.TrackEndsAtMs > nextAvail {
 			nextAvail = curState.Playback.TrackEndsAtMs
 		}
 		var maxEnd sql.NullInt64
@@ -954,8 +1081,32 @@ func (s *Server) handleAdminApproveRequest(w http.ResponseWriter, r *http.Reques
 		changeMode = "flush"
 	}
 	s.Broadcaster.NotifyAdminChangeWithMode(changeMode)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"request": publicRequestItem{
+
+	var updatedReq publicRequestItem
+	var tid sql.NullInt64
+	var pm, em sql.NullInt64
+	err = s.DB.QueryRow(`
+		SELECT id, listener_name, track_id, requested_title, requested_artist, dedication_note, status, play_at_ms, ends_at_ms, created_at
+		FROM song_requests WHERE id = ?
+	`, id).Scan(
+		&updatedReq.ID, &updatedReq.ListenerName, &tid, &updatedReq.RequestedTitle, &updatedReq.RequestedArtist,
+		&updatedReq.DedicationNote, &updatedReq.Status, &pm, &em, &updatedReq.CreatedAt,
+	)
+	if err == nil {
+		if tid.Valid {
+			v := tid.Int64
+			updatedReq.TrackID = &v
+		}
+		if pm.Valid {
+			v := pm.Int64
+			updatedReq.PlayAtMs = &v
+		}
+		if em.Valid {
+			v := em.Int64
+			updatedReq.EndsAtMs = &v
+		}
+	} else {
+		updatedReq = publicRequestItem{
 			ID:              id,
 			TrackID:         &targetTrackID,
 			RequestedTitle:  tTitle,
@@ -963,8 +1114,9 @@ func (s *Server) handleAdminApproveRequest(w http.ResponseWriter, r *http.Reques
 			Status:          "queued",
 			PlayAtMs:        &playAtMs,
 			EndsAtMs:        &endsAtMs,
-		},
-	})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"request": updatedReq})
 }
 
 func (s *Server) handleAdminDeclineRequest(w http.ResponseWriter, r *http.Request, _ *auth.AdminUser) {

@@ -26,7 +26,7 @@ export function createApp({
     getStationSettings: broadcaster.getStationSettings,
   });
   broadcaster.setOnAdminChange(() => {
-    icecastManager.reconcile();
+    icecastManager.reconcile().catch(() => {});
   });
 
   const app = express();
@@ -44,8 +44,14 @@ export function createApp({
     let parsed;
     try {
       parsed = new URL(targetUrl);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        return res.status(400).json({ error: 'Invalid Icecast stream URL scheme' });
+      const hn = parsed.hostname.toLowerCase();
+      const blockedHost =
+        hn === '169.254.169.254' ||
+        hn === 'metadata.google.internal' ||
+        /^169\.254\./.test(hn) ||
+        /^\[?fe80:/i.test(hn);
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || blockedHost) {
+        return res.status(400).json({ error: 'Invalid Icecast stream URL' });
       }
     } catch {
       return res.status(400).json({ error: 'Invalid Icecast stream URL' });
@@ -68,8 +74,12 @@ export function createApp({
           }
           return;
         }
+        const rawCt = String(upstreamRes.headers['content-type'] || '');
+        const baseCt = rawCt.split(';')[0].trim().toLowerCase();
+        const safeCt =
+          baseCt.startsWith('audio/') || baseCt === 'application/ogg' ? rawCt : 'audio/mpeg';
         const headers = {
-          'Content-Type': upstreamRes.headers['content-type'] || 'audio/mpeg',
+          'Content-Type': safeCt,
           'Cache-Control': 'no-store, no-cache',
           'Accept-Ranges': 'none',
         };
@@ -77,6 +87,12 @@ export function createApp({
           if (upstreamRes.headers[h]) headers[h] = upstreamRes.headers[h];
         }
         res.writeHead(200, headers);
+        upstreamRes.on('error', () => {
+          if (!res.writableEnded) res.end();
+        });
+        res.on('error', () => {
+          upstreamRes.destroy();
+        });
         upstreamRes.pipe(res);
       }
     );
@@ -100,8 +116,10 @@ export function createApp({
 
   if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
-    app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api')) return next();
+    app.get('*', (req, res) => {
+      if (req.path === '/api' || req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'API endpoint not found' });
+      }
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

@@ -548,3 +548,52 @@
 127.0.0.1 - - [15/Dec/2026:15:59:18 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
 127.0.0.1 - - [15/Dec/2026:16:00:54 +0530] "SOURCE /radio.mp3 HTTP/1.0" 200 19 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 4420
 127.0.0.1 - - [15/Dec/2026:16:00:54 +0530] "SOURCE /radio.opus HTTP/1.0" 200 19 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 4420
+127.0.0.1 - - [18/Dec/2026:12:15:53 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:16:11 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:17:23 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:17:27 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:17:31 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:17:45 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:17:49 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:18:11 +0530] "GET /radio.mp3 HTTP/1.1" 200 4381113 "-" "RadioForAll-Relay/1.0" 136
+127.0.0.1 - - [18/Dec/2026:12:20:41 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:25:22 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:30:50 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:31:56 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:37:25 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:43:36 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:50:03 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:51:09 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:12:56:48 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:02:37 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:07:53 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:08:59 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:14:45 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:20:43 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:24:45 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:25:51 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:26:19 +0530] "GET /radio.mp3 HTTP/1.1" 200 3354913 "-" "RadioForAll-Relay/1.0" 104
+127.0.0.1 - - [18/Dec/2026:13:31:16 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:36:53 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:42:14 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:43:20 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:49:04 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:53:25 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:13:58:56 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:00:02 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:04:30 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:09:47 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:14:35 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:15:41 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:20:55 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:26:22 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:31:08 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:32:14 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:38:44 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:43:50 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:49:27 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:50:33 +0530] "GET /admin/metadata HTTP/1.0" 200 470 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 0
+127.0.0.1 - - [18/Dec/2026:14:52:56 +0530] "SOURCE /radio.opus HTTP/1.0" 200 19 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 9428
+127.0.0.1 - - [18/Dec/2026:14:52:56 +0530] "SOURCE /radio.mp3 HTTP/1.0" 200 19 "-" "Liquidsoap/2.2.4-1+dev (Unix; OCaml 4.14.1)" 9428
+127.0.0.1 - - [18/Dec/2026:14:52:56 +0530] "GET /radio.mp3 HTTP/1.1" 200 2584913 "-" "RadioForAll-Relay/1.0" 79
+127.0.0.1 - - [18/Dec/2026:14:52:56 +0530] "GET /radio.mp3 HTTP/1.1" 200 825113 "-" "RadioForAll-Relay/1.0" 24

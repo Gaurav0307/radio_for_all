@@ -116,6 +116,12 @@ export default function AdminView({ onBackToRadio }) {
 
   // Settings & Password states
   const [stationNotice, setStationNotice] = useState('');
+  const [stationError, setStationError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [stationSaving, setStationSaving] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [announcingId, setAnnouncingId] = useState(null);
+  const [requestActionId, setRequestActionId] = useState(null);
   const [pwForm, setPwForm] = useState({
     currentPassword: '',
     newUsername: '',
@@ -208,7 +214,9 @@ export default function AdminView({ onBackToRadio }) {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (loginSubmitting) return;
     setLoginError('');
+    setLoginSubmitting(true);
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -222,6 +230,8 @@ export default function AdminView({ onBackToRadio }) {
       loadAdminData();
     } catch (err) {
       setLoginError(err.message);
+    } finally {
+      setLoginSubmitting(false);
     }
   };
 
@@ -317,8 +327,10 @@ export default function AdminView({ onBackToRadio }) {
   };
 
   const handleAnnounceTrack = async (track) => {
+    if (announcingId === track.id) return;
     setLibraryError('');
     setLibraryNotice('');
+    setAnnouncingId(track.id);
     try {
       const res = await fetch(`/api/admin/tracks/${track.id}/announce`, {
         method: 'POST',
@@ -335,6 +347,8 @@ export default function AdminView({ onBackToRadio }) {
       setTimeout(() => setLibraryNotice(''), 4000);
     } catch {
       setLibraryError('Failed to queue announcement.');
+    } finally {
+      setAnnouncingId(null);
     }
   };
 
@@ -361,6 +375,7 @@ export default function AdminView({ onBackToRadio }) {
     if (!file) return;
     setArtworkUploading(true);
     setStationNotice('');
+    setStationError('');
     try {
       const fd = new FormData();
       fd.append('artwork', file);
@@ -368,12 +383,18 @@ export default function AdminView({ onBackToRadio }) {
         method: 'POST',
         body: fd,
       });
-      const data = await res.json();
-      if (res.ok && data.station) {
-        setStation(data.station);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStationError(data.error || 'Failed to upload station artwork.');
+        return;
+      }
+      if (data.station) {
+        setStation((s) => ({ ...s, artworkUrl: data.station.artworkUrl, station_artwork: data.station.station_artwork }));
         setStationNotice('Station artwork updated.');
         setTimeout(() => setStationNotice(''), 3000);
       }
+    } catch {
+      setStationError('Network error uploading station artwork.');
     } finally {
       setArtworkUploading(false);
       if (artworkUploadRef.current) artworkUploadRef.current.value = '';
@@ -381,10 +402,15 @@ export default function AdminView({ onBackToRadio }) {
   };
 
   const handleRemoveArtwork = async () => {
+    setStationError('');
     const res = await fetch('/api/admin/station/artwork', { method: 'DELETE' });
-    const data = await res.json();
-    if (res.ok && data.station) {
-      setStation(data.station);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStationError(data.error || 'Failed to remove station artwork.');
+      return;
+    }
+    if (data.station) {
+      setStation((s) => ({ ...s, artworkUrl: null, station_artwork: '' }));
       setStationNotice('Station artwork removed.');
       setTimeout(() => setStationNotice(''), 3000);
     }
@@ -394,6 +420,7 @@ export default function AdminView({ onBackToRadio }) {
     if (!file) return;
     setDonationQrUploading(true);
     setStationNotice('');
+    setStationError('');
     try {
       const fd = new FormData();
       fd.append('qr', file);
@@ -401,12 +428,18 @@ export default function AdminView({ onBackToRadio }) {
         method: 'POST',
         body: fd,
       });
-      const data = await res.json();
-      if (res.ok && data.station) {
-        setStation(data.station);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStationError(data.error || 'Failed to upload donation QR image.');
+        return;
+      }
+      if (data.station) {
+        setStation((s) => ({ ...s, donationQrUrl: data.station.donationQrUrl, donation_qr_image: data.station.donation_qr_image }));
         setStationNotice('Donation QR image uploaded.');
         setTimeout(() => setStationNotice(''), 3000);
       }
+    } catch {
+      setStationError('Network error uploading donation QR image.');
     } finally {
       setDonationQrUploading(false);
       if (donationQrUploadRef.current) donationQrUploadRef.current.value = '';
@@ -414,45 +447,68 @@ export default function AdminView({ onBackToRadio }) {
   };
 
   const handleRemoveDonationQr = async () => {
+    setStationError('');
     const res = await fetch('/api/admin/station/donation-qr', { method: 'DELETE' });
-    const data = await res.json();
-    if (res.ok && data.station) {
-      setStation(data.station);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStationError(data.error || 'Failed to remove donation QR image.');
+      return;
+    }
+    if (data.station) {
+      setStation((s) => ({ ...s, donationQrUrl: data.station.donationQrUrl, donation_qr_image: '' }));
       setStationNotice('Uploaded donation QR image removed.');
       setTimeout(() => setStationNotice(''), 3000);
     }
   };
 
   const handleToggleStationFlag = async (key, nextVal) => {
+    const prevVal = station[key];
     const value = nextVal ? '1' : '0';
+    setStationError('');
     setStation((s) => ({ ...s, [key]: value }));
-    const res = await fetch('/api/admin/station', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [key]: value }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.station) setStation(data.station);
+    try {
+      const res = await fetch('/api/admin/station', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStation((s) => ({ ...s, [key]: prevVal }));
+        setStationError(data.error || 'Failed to update setting.');
+        return;
+      }
+      setStation((s) => ({ ...s, [key]: data.station?.[key] ?? value }));
       setStationNotice('Website visibility updated.');
       setTimeout(() => setStationNotice(''), 2500);
+    } catch {
+      setStation((s) => ({ ...s, [key]: prevVal }));
+      setStationError('Failed to update setting.');
     }
   };
 
   const handleApproveRequest = async (reqItem, mode = 'next') => {
+    if (requestActionId === reqItem.id) return;
     setRequestError('');
-    const chosenTrackId = requestTrackMap[reqItem.id] || reqItem.track_id;
-    const res = await fetch(`/api/admin/requests/${reqItem.id}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId: chosenTrackId, mode }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setRequestError(data.error || 'Could not approve request');
-      return;
+    setRequestActionId(reqItem.id);
+    try {
+      const chosenTrackId = requestTrackMap[reqItem.id] || reqItem.track_id;
+      const res = await fetch(`/api/admin/requests/${reqItem.id}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackId: chosenTrackId, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRequestError(data.error || 'Could not approve request');
+        return;
+      }
+      loadAdminData();
+    } catch {
+      setRequestError('Could not approve request');
+    } finally {
+      setRequestActionId(null);
     }
-    loadAdminData();
   };
 
   const handleDeclineRequest = async (reqId) => {
@@ -509,38 +565,57 @@ export default function AdminView({ onBackToRadio }) {
 
   const handleSaveStation = async (e) => {
     e.preventDefault();
+    if (stationSaving) return;
     setStationNotice('');
-    const res = await fetch('/api/admin/station', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(station),
-    });
-    if (res.ok) {
+    setStationError('');
+    setStationSaving(true);
+    try {
+      const res = await fetch('/api/admin/station', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(station),
+      });
       const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStationError(d.error || 'Failed to update station settings.');
+        return;
+      }
       if (d?.icecastRuntime) setIcecastRuntime(d.icecastRuntime);
       setStationNotice('Station details updated.');
       loadAdminData();
       setTimeout(() => setStationNotice(''), 3000);
+    } catch {
+      setStationError('Network error saving station settings.');
+    } finally {
+      setStationSaving(false);
     }
   };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    if (pwSaving) return;
     setPwError('');
     setPwNotice('');
-    const res = await fetch('/api/admin/change-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(pwForm),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setPwError(data.error || 'Failed to update credentials');
-      return;
+    setPwSaving(true);
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pwForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwError(data.error || 'Failed to update credentials');
+        return;
+      }
+      setAdmin(data.admin);
+      setPwForm({ currentPassword: '', newUsername: '', newPassword: '' });
+      setPwNotice('Admin credentials updated successfully.');
+    } catch {
+      setPwError('Network error updating credentials');
+    } finally {
+      setPwSaving(false);
     }
-    setAdmin(data.admin);
-    setPwForm({ currentPassword: '', newUsername: '', newPassword: '' });
-    setPwNotice('Admin credentials updated successfully.');
   };
 
   if (authLoading) {
@@ -611,9 +686,10 @@ export default function AdminView({ onBackToRadio }) {
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm transition cursor-pointer"
+              disabled={loginSubmitting}
+              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm transition cursor-pointer disabled:opacity-50"
             >
-              Sign In to Studio
+              {loginSubmitting ? 'Signing In...' : 'Sign In to Studio'}
             </button>
           </form>
 
@@ -1432,7 +1508,7 @@ export default function AdminView({ onBackToRadio }) {
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-white">
+                        <span className="text-sm font-bold text-white break-words">
                           {r.requested_title}
                         </span>
                         {r.requested_artist && (
@@ -1648,6 +1724,11 @@ export default function AdminView({ onBackToRadio }) {
               className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-6 space-y-5"
             >
               <h2 className="text-lg font-bold text-white">Station Branding, Jingles & Broadcast</h2>
+              {stationError && (
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+                  {stationError}
+                </div>
+              )}
               {stationNotice && (
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
                   {stationNotice}
@@ -2138,9 +2219,10 @@ export default function AdminView({ onBackToRadio }) {
               <div>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm cursor-pointer"
+                  disabled={stationSaving}
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm cursor-pointer disabled:opacity-50"
                 >
-                  Save Branding & Settings
+                  {stationSaving ? 'Saving...' : 'Save Branding & Settings'}
                 </button>
               </div>
             </form>

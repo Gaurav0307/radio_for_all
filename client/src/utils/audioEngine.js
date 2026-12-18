@@ -263,19 +263,23 @@ export function getOrCreateAudioEngine(deckA, deckB) {
         const toGain = toIdx === 0 ? gainA : gainB;
         const fromGain = fromIdx === 0 ? gainA : gainB;
 
+        const curTo = Math.max(0, Math.min(1, toGain.gain.value));
+        const curFrom = Math.max(0, Math.min(1, fromGain.gain.value));
+
         toGain.gain.cancelScheduledValues(now);
         fromGain.gain.cancelScheduledValues(now);
+        toGain.gain.setValueAtTime(curTo, now);
+        fromGain.gain.setValueAtTime(curFrom, now);
 
         if (crossfadeSec > 0 && fromIdx !== toIdx) {
-          const startFrom = Math.max(0, Math.min(1, fromGain.gain.value || 1));
-          const outCurve = EQUAL_POWER_OUT.map((v) => v * startFrom);
+          const outCurve = EQUAL_POWER_OUT.map((v) => v * curFrom);
           try {
             toGain.gain.setValueCurveAtTime(EQUAL_POWER_IN, now + 0.005, crossfadeSec);
             fromGain.gain.setValueCurveAtTime(outCurve, now + 0.005, crossfadeSec);
           } catch {
-            toGain.gain.setValueAtTime(0.001, now);
+            toGain.gain.setValueAtTime(Math.max(0.001, curTo), now);
             toGain.gain.linearRampToValueAtTime(1, now + crossfadeSec);
-            fromGain.gain.setValueAtTime(startFrom, now);
+            fromGain.gain.setValueAtTime(curFrom, now);
             fromGain.gain.linearRampToValueAtTime(0, now + crossfadeSec);
           }
           if (onFadeOutDone) {
@@ -288,6 +292,16 @@ export function getOrCreateAudioEngine(deckA, deckB) {
             if (onFadeOutDone) onFadeOutDone();
           }
         }
+      },
+
+      close() {
+        if (fadeTimeoutId) {
+          clearTimeout(fadeTimeoutId);
+          fadeTimeoutId = null;
+        }
+        engineMap.delete(deckA);
+        engineMap.delete(deckB);
+        return audioCtx.close().catch(() => {});
       },
     };
 

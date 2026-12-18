@@ -71,17 +71,35 @@ export function loadPlaylistsWithDetails(db) {
   `);
 
   const trackByIdStmt = db.prepare('SELECT * FROM tracks WHERE id = ?');
+  const jingleCfg = loadJingleSettings(db);
 
   return playlists.map((p) => {
     const tracks = tracksStmt.all(p.id);
     const introJingle = p.intro_jingle_id ? trackByIdStmt.get(p.intro_jingle_id) || null : null;
-    const baseTracksDurationMs = tracks.reduce(
-      (sum, t) => sum + Math.max(0, Number(t.duration_ms) || 0),
+    const playableTracks = tracks.filter((t) => (Number(t.duration_ms) || 0) > 0);
+    const baseTracksDurationMs = playableTracks.reduce(
+      (sum, t) => sum + (Number(t.duration_ms) || 0),
       0
     );
     const introDurationMs =
       introJingle && Number(introJingle.duration_ms) > 0 ? Number(introJingle.duration_ms) : 0;
-    const totalDurationMs = baseTracksDurationMs + (baseTracksDurationMs > 0 ? introDurationMs : 0);
+
+    const everyN =
+      Number(p.jingle_every_n) > 0 ? Number(p.jingle_every_n) : jingleCfg.globalInterval || 0;
+    const bumperTrack =
+      jingleCfg.defaultJingle && Number(jingleCfg.defaultJingle.duration_ms) > 0
+        ? jingleCfg.defaultJingle
+        : introJingle && Number(introJingle.duration_ms) > 0
+          ? introJingle
+          : null;
+    let bumperDurationMs = 0;
+    if (everyN > 0 && bumperTrack && playableTracks.length > 0) {
+      const maxIdx = p.play_mode === 'once' ? playableTracks.length - 1 : playableTracks.length;
+      bumperDurationMs = Math.floor(maxIdx / everyN) * Number(bumperTrack.duration_ms);
+    }
+
+    const totalDurationMs =
+      baseTracksDurationMs > 0 ? baseTracksDurationMs + introDurationMs + bumperDurationMs : 0;
     const schedules = schedulesStmt.all(p.id).map((s) => ({
       ...s,
       days_of_week: parseDaysOfWeek(s.days_of_week),
@@ -331,7 +349,7 @@ function resolveTrackAtElapsed(playlist, elapsedMs, nowMs, jingleConfig, slotSta
 export function getNextScheduledSlotStart(playlists, nowMs, horizonHours = 48) {
   const nowDate = new Date(nowMs);
   const todayStr = formatLocalDate(nowDate);
-  const daysToCheck = Math.ceil(horizonHours / 24) + 1;
+  const daysToCheck = Math.floor(horizonHours / 24) + 2;
 
   let earliest = null;
 
@@ -664,7 +682,7 @@ export function getUpcomingScheduleOccurrences(db, nowMs = Date.now(), daysAhead
   const todayStr = formatLocalDate(nowDate);
   const occurrences = [];
 
-  for (let d = 0; d < daysAhead; d++) {
+  for (let d = -1; d < daysAhead; d++) {
     const dateStr = addDaysToDateStr(todayStr, d);
     for (const playlist of playlists) {
       if (!playlist.is_active || playlist.totalDurationMs <= 0) continue;

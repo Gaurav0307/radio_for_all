@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -274,17 +275,19 @@ func (s *Server) handleCreatePublicRequest(w http.ResponseWriter, r *http.Reques
 		case string:
 			parsedID, _ = strconv.ParseInt(v, 10, 64)
 		}
-		if parsedID > 0 {
-			err := s.DB.QueryRow(
-				"SELECT id, title, artist FROM tracks WHERE id = ? AND is_jingle = 0",
-				parsedID,
-			).Scan(&parsedID, &title, &artist)
-			if err != nil {
-				writeError(w, http.StatusNotFound, "Selected track not found in station library")
-				return
-			}
-			resolvedTrackID = &parsedID
+		if parsedID <= 0 {
+			writeError(w, http.StatusNotFound, "Selected track not found in station library")
+			return
 		}
+		err := s.DB.QueryRow(
+			"SELECT id, title, artist FROM tracks WHERE id = ? AND is_jingle = 0",
+			parsedID,
+		).Scan(&parsedID, &title, &artist)
+		if err != nil {
+			writeError(w, http.StatusNotFound, "Selected track not found in station library")
+			return
+		}
+		resolvedTrackID = &parsedID
 	}
 
 	if resolvedTrackID == nil {
@@ -392,28 +395,27 @@ func (s *Server) handleLikeTrack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Invalid track id")
 		return
 	}
-	var curLikes int64
-	if err := s.DB.QueryRow("SELECT likes_count FROM tracks WHERE id = ?", trackID).Scan(&curLikes); err == sql.ErrNoRows {
-		writeError(w, http.StatusNotFound, "Track not found")
-		return
-	} else if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-
 	var body struct {
 		Action string `json:"action"`
 	}
 	_ = decodeJSONBody(r, &body)
 
-	nextLikes := curLikes + 1
+	var nextLikes int64
 	if body.Action == "unlike" {
-		nextLikes = curLikes - 1
-		if nextLikes < 0 {
-			nextLikes = 0
-		}
+		err = s.DB.QueryRow(
+			"UPDATE tracks SET likes_count = MAX(0, likes_count - 1) WHERE id = ? RETURNING likes_count",
+			trackID,
+		).Scan(&nextLikes)
+	} else {
+		err = s.DB.QueryRow(
+			"UPDATE tracks SET likes_count = likes_count + 1 WHERE id = ? RETURNING likes_count",
+			trackID,
+		).Scan(&nextLikes)
 	}
-	if _, err := s.DB.Exec("UPDATE tracks SET likes_count = ? WHERE id = ?", nextLikes, trackID); err != nil {
+	if err == sql.ErrNoRows {
+		writeError(w, http.StatusNotFound, "Track not found")
+		return
+	} else if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -424,17 +426,27 @@ func (s *Server) handleLikeTrack(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleLiquidsoapNext(w http.ResponseWriter, r *http.Request) {
+func isAuthorizedLiquidsoapBridge(r *http.Request) bool {
 	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
 	if expectedToken != "" {
 		provided := r.Header.Get("X-Liquidsoap-Token")
 		if provided == "" {
 			provided = r.URL.Query().Get("token")
 		}
-		if provided != expectedToken {
-			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
-			return
-		}
+		return provided == expectedToken
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err != nil {
+		host = strings.TrimSpace(r.RemoteAddr)
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
+func (s *Server) handleLiquidsoapNext(w http.ResponseWriter, r *http.Request) {
+	if !isAuthorizedLiquidsoapBridge(r) {
+		writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+		return
 	}
 
 	state, cueID, cueInMs, err := s.Broadcaster.GetNextLiquidsoapCue(time.Now().UnixMilli())
@@ -490,6 +502,8 @@ func (s *Server) handleLiquidsoapNext(w http.ResponseWriter, r *http.Request) {
 	liqAmplifyDb := fmt.Sprintf("%s%.2f dB", sign, dbGain)
 
 	esc := func(v string) string {
+		v = strings.ReplaceAll(v, "\r", " ")
+		v = strings.ReplaceAll(v, "\n", " ")
 		v = strings.ReplaceAll(v, `\`, `\\`)
 		v = strings.ReplaceAll(v, `"`, `\"`)
 		return v
@@ -550,16 +564,9 @@ func (s *Server) handleLiquidsoapNext(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLiquidsoapNowPlaying(w http.ResponseWriter, r *http.Request) {
-	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
-	if expectedToken != "" {
-		provided := r.Header.Get("X-Liquidsoap-Token")
-		if provided == "" {
-			provided = r.URL.Query().Get("token")
-		}
-		if provided != expectedToken {
-			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
-			return
-		}
+	if !isAuthorizedLiquidsoapBridge(r) {
+		writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+		return
 	}
 
 	var body struct {
@@ -588,16 +595,9 @@ func (s *Server) handleLiquidsoapNowPlaying(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleLiquidsoapPoll(w http.ResponseWriter, r *http.Request) {
-	expectedToken := os.Getenv("LIQUIDSOAP_TOKEN")
-	if expectedToken != "" {
-		provided := r.Header.Get("X-Liquidsoap-Token")
-		if provided == "" {
-			provided = r.URL.Query().Get("token")
-		}
-		if provided != expectedToken {
-			writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
-			return
-		}
+	if !isAuthorizedLiquidsoapBridge(r) {
+		writeError(w, http.StatusUnauthorized, "Unauthorized Liquidsoap bridge request")
+		return
 	}
 	cueID := r.URL.Query().Get("cueId")
 	action := s.Broadcaster.GetLiquidsoapPollAction(cueID, time.Now().UnixMilli())
@@ -607,19 +607,20 @@ func (s *Server) handleLiquidsoapPoll(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleStreamM3U(w http.ResponseWriter, r *http.Request) {
 	st := s.Broadcaster.GetStationSettings()
-	proto := r.Header.Get("X-Forwarded-Proto")
-	if proto == "" {
+	proto := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")))
+	if proto != "http" && proto != "https" {
 		if r.TLS != nil {
 			proto = "https"
 		} else {
 			proto = "http"
 		}
 	}
-	host := r.Host
+	host := strings.NewReplacer("\r", "", "\n", "").Replace(r.Host)
 	if host == "" {
 		host = "127.0.0.1:8080"
 	}
 	name, _ := st["station_name"].(string)
+	name = strings.NewReplacer("\r", " ", "\n", " ").Replace(strings.TrimSpace(name))
 	if name == "" {
 		name = "Radio For All"
 	}
@@ -627,6 +628,35 @@ func (s *Server) handleStreamM3U(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "audio/x-mpegurl; charset=utf-8")
 	w.Header().Set("Content-Disposition", `inline; filename="radio-for-all.m3u"`)
 	_, _ = w.Write([]byte(body))
+}
+
+var icecastProxyClient = &http.Client{
+	Transport: &http.Transport{
+		DialContext: (&net.Dialer{
+			Timeout: 5 * time.Second,
+		}).DialContext,
+		ResponseHeaderTimeout: 6 * time.Second,
+		MaxIdleConnsPerHost:   16,
+	},
+}
+
+func isBlockedStreamHost(hostname string) bool {
+	h := strings.ToLower(strings.TrimSpace(hostname))
+	if h == "169.254.169.254" || h == "metadata.google.internal" {
+		return true
+	}
+	if ip := net.ParseIP(h); ip != nil && ip.IsLinkLocalUnicast() {
+		return true
+	}
+	return false
+}
+
+func sanitizeStreamContentType(ct string) string {
+	base := strings.ToLower(strings.TrimSpace(strings.Split(ct, ";")[0]))
+	if strings.HasPrefix(base, "audio/") || base == "application/ogg" {
+		return ct
+	}
+	return "audio/mpeg"
 }
 
 func (s *Server) handleIcecastStreamProxy(w http.ResponseWriter, r *http.Request) {
@@ -646,7 +676,7 @@ func (s *Server) handleIcecastStreamProxy(w http.ResponseWriter, r *http.Request
 	}
 
 	parsed, err := url.Parse(targetUrl)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || isBlockedStreamHost(parsed.Hostname()) {
 		writeError(w, http.StatusBadRequest, "Invalid Icecast stream URL")
 		return
 	}
@@ -659,12 +689,7 @@ func (s *Server) handleIcecastStreamProxy(w http.ResponseWriter, r *http.Request
 	req.Header.Set("Icy-MetaData", "0")
 	req.Header.Set("User-Agent", "RadioForAll-Relay/1.0")
 
-	client := &http.Client{
-		Transport: &http.Transport{
-			ResponseHeaderTimeout: 6 * time.Second,
-		},
-	}
-	resp, err := client.Do(req)
+	resp, err := icecastProxyClient.Do(req)
 	if err != nil {
 		writeError(w, http.StatusServiceUnavailable, "Icecast broadcast stream is currently unavailable.")
 		return
@@ -676,10 +701,7 @@ func (s *Server) handleIcecastStreamProxy(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ct := resp.Header.Get("Content-Type")
-	if ct == "" {
-		ct = "audio/mpeg"
-	}
+	ct := sanitizeStreamContentType(resp.Header.Get("Content-Type"))
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Cache-Control", "no-store, no-cache")
 	w.Header().Set("Accept-Ranges", "none")

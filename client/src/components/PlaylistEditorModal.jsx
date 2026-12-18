@@ -122,6 +122,7 @@ export default function PlaylistEditorModal({
     if (oversized) {
       setError(`"${oversized.name}" exceeds the 500 MB per-file upload limit.`);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (folderInputRef.current) folderInputRef.current.value = '';
       return;
     }
 
@@ -240,6 +241,7 @@ export default function PlaylistEditorModal({
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saving || uploading) return;
     setError('');
     if (!name.trim()) {
       setError('Please enter a playlist name.');
@@ -572,7 +574,9 @@ export default function PlaylistEditorModal({
             {/* Selected Tracks List */}
             {selectedTracks.length === 0 ? (
               <div
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  if (!uploading) fileInputRef.current?.click();
+                }}
                 className="border-2 border-dashed border-zinc-800 hover:border-amber-500/50 rounded-2xl p-8 text-center cursor-pointer transition bg-zinc-950/50"
               >
                 <Upload className="w-7 h-7 text-zinc-500 mx-auto mb-2" />

@@ -138,9 +138,12 @@ func NewApp(cfg AppConfig) (*App, error) {
 				cleanPath = "index.html"
 			}
 			if f, err := cfg.DistFS.Open(cleanPath); err == nil {
+				info, statErr := f.Stat()
 				f.Close()
-				fileServer.ServeHTTP(w, r)
-				return
+				if statErr == nil && !info.IsDir() {
+					fileServer.ServeHTTP(w, r)
+					return
+				}
 			}
 			// SPA fallback to index.html for client-side routes like /admin
 			if indexFile, err := cfg.DistFS.Open("index.html"); err == nil {

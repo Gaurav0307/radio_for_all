@@ -28,7 +28,8 @@ export function loadOrCreateSecret(dataDir) {
   fs.mkdirSync(dataDir, { recursive: true });
   const secretPath = path.join(dataDir, '.session_secret');
   if (fs.existsSync(secretPath)) {
-    return fs.readFileSync(secretPath, 'utf8').trim();
+    const existing = fs.readFileSync(secretPath, 'utf8').trim();
+    if (existing) return existing;
   }
   const secret = crypto.randomBytes(32).toString('hex');
   fs.writeFileSync(secretPath, secret, { mode: 0o600 });
@@ -109,9 +110,14 @@ export function getAdminFromRequest(req, secret, db) {
   const session = verifySessionToken(token, secret);
   if (!session || !session.adminId) return null;
   const admin = db
-    .prepare('SELECT id, username, must_change_password FROM admins WHERE id = ?')
+    .prepare('SELECT id, username, must_change_password, COALESCE(token_version, 1) AS token_version FROM admins WHERE id = ?')
     .get(session.adminId);
-  return admin || null;
+  if (!admin) return null;
+  const sessionVer = Number(session.ver) || 0;
+  const dbVer = Number(admin.token_version) || 1;
+  if (sessionVer > 0 && sessionVer !== dbVer) return null;
+  if (sessionVer === 0 && dbVer > 1) return null;
+  return admin;
 }
 
 export function makeRequireAdmin(secret, db) {

@@ -10,17 +10,25 @@ function isPortAvailable(port) {
     srv.once('listening', () => {
       srv.close(() => resolve(true));
     });
-    srv.listen(port, '127.0.0.1');
+    srv.listen(port, '0.0.0.0');
   });
 }
 
-async function pickPort(preferred, attempts = 10) {
+async function pickPortExcluding(preferred, exclude, attempts = 10) {
   for (let i = 0; i < attempts; i++) {
-    if (await isPortAvailable(preferred + i)) {
-      return preferred + i;
+    const cand = preferred + i;
+    if (cand === exclude) continue;
+    if (await isPortAvailable(cand)) {
+      return cand;
     }
   }
-  return preferred;
+  return 0;
+}
+
+function xmlEscape(val) {
+  return String(val || '').replace(/[&<>"']/g, (ch) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch]
+  ));
 }
 
 function waitTcp(port, timeoutMs = 4000) {
@@ -69,16 +77,19 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     gen += 1;
     streamUrl = '';
     for (const p of [liqProc, iceProc]) {
-      if (p && !p.killed) {
+      if (p && p.exitCode === null && p.signalCode === null) {
         try {
           p.kill('SIGTERM');
-          setTimeout(() => {
+          const killTimer = setTimeout(() => {
             try {
-              if (!p.killed) p.kill('SIGKILL');
+              if (p.exitCode === null && p.signalCode === null) {
+                p.kill('SIGKILL');
+              }
             } catch {
               // ignore
             }
-          }, 2000).unref();
+          }, 2000);
+          killTimer.unref();
         } catch {
           // ignore
         }
@@ -131,6 +142,7 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     const liqScriptSrc = [
       path.resolve(process.cwd(), 'broadcast/radio.liq'),
       path.resolve(process.cwd(), '../broadcast/radio.liq'),
+      path.resolve(process.cwd(), 'golang/internal/icecast/radio.liq'),
     ].find((p) => fs.existsSync(p));
     if (!liqScriptSrc) {
       status = { managed: true, state: 'error', message: 'broadcast/radio.liq script not found' };
@@ -140,8 +152,22 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     stopChildren();
     const curGen = gen;
 
-    const icePort = await pickPort(8000, 10);
-    const harborPort = await pickPort(8005, 10);
+    let icePort = await pickPortExcluding(8000, 0, 10);
+    if (!icePort) icePort = await pickPortExcluding(8002, 0, 10);
+    if (!icePort) {
+      status = { managed: true, state: 'error', message: 'No free TCP port available for Icecast2 (8000-8011)' };
+      return;
+    }
+    const harborPort = await pickPortExcluding(8005, icePort, 10);
+    if (!harborPort) {
+      status = { managed: true, state: 'error', message: 'No free TCP port available for Harbor DJ input' };
+      return;
+    }
+
+    const iceSrcPass = process.env.ICECAST_SOURCE_PASSWORD || 'rfa-source-secret';
+    const iceAdminPass = process.env.ICECAST_ADMIN_PASSWORD || 'rfa-icecast-admin';
+    const harborPass = process.env.HARBOR_DJ_PASSWORD || 'rfa-dj-live';
+
     const absData = path.resolve(dataDir);
     const absUploads = path.resolve(uploadsDir);
     const iceDir = path.join(absData, 'icecast');
@@ -165,10 +191,10 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     <burst-size>32768</burst-size>
   </limits>
   <authentication>
-    <source-password>rfa-source-secret</source-password>
+    <source-password>${xmlEscape(iceSrcPass)}</source-password>
     <relay-password>rfa-relay-secret</relay-password>
     <admin-user>admin</admin-user>
-    <admin-password>rfa-icecast-admin</admin-password>
+    <admin-password>${xmlEscape(iceAdminPass)}</admin-password>
   </authentication>
   <hostname>127.0.0.1</hostname>
   <listen-socket>
@@ -192,7 +218,7 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
   <fileserve>1</fileserve>
   <paths>
     <basedir>/usr/share/icecast2</basedir>
-    <logdir>${logDir}</logdir>
+    <logdir>${xmlEscape(logDir)}</logdir>
     <webroot>/usr/share/icecast2/web</webroot>
     <adminroot>/usr/share/icecast2/admin</adminroot>
     <alias source="/" destination="/status.xsl"/>
@@ -207,9 +233,25 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
 `
     );
 
+    const onError = (procName) => (err) => {
+      if (gen !== curGen || !enabled) return;
+      stopChildren();
+      status = { managed: true, state: 'error', message: `${procName} error: ${err?.message || err}` };
+    };
+    const onExit = (procName) => (code) => {
+      if (gen !== curGen || !enabled) return;
+      stopChildren();
+      status = { managed: true, state: 'error', message: `${procName} exited (${code})` };
+    };
+
     const iceOutFd = fs.openSync(path.join(logDir, 'icecast-proc.log'), 'a');
-    iceProc = spawn('icecast2', ['-c', xmlPath], { stdio: ['ignore', iceOutFd, iceOutFd] });
-    fs.closeSync(iceOutFd);
+    try {
+      iceProc = spawn('icecast2', ['-c', xmlPath], { stdio: ['ignore', iceOutFd, iceOutFd] });
+    } finally {
+      fs.closeSync(iceOutFd);
+    }
+    iceProc.once('error', onError('icecast2'));
+    iceProc.once('exit', onExit('icecast2'));
 
     streamUrl = `http://127.0.0.1:${icePort}/radio.mp3`;
     status = {
@@ -222,26 +264,33 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     };
 
     await waitTcp(icePort, 4000);
-    if (gen !== curGen || !enabled) return;
+    if (gen !== curGen || !enabled || !iceProc) return;
 
     const baseUrl = `http://127.0.0.1:${appPort}`;
     const liqOutFd = fs.openSync(path.join(logDir, 'liquidsoap.log'), 'a');
-    liqProc = spawn('liquidsoap', [liqScriptSrc], {
-      stdio: ['ignore', liqOutFd, liqOutFd],
-      env: {
-        ...process.env,
-        RFA_API_URL: `${baseUrl}/api/internal/liquidsoap/next?format=annotate`,
-        RFA_NOW_PLAYING_URL: `${baseUrl}/api/internal/liquidsoap/now-playing`,
-        RFA_POLL_URL: `${baseUrl}/api/internal/liquidsoap/poll`,
-        ICECAST_HOST: '127.0.0.1',
-        ICECAST_PORT: String(icePort),
-        ICECAST_SOURCE_PASSWORD: 'rfa-source-secret',
-        HARBOR_DJ_PORT: String(harborPort),
-        HARBOR_DJ_PASSWORD: 'rfa-dj-live',
-        LIQUIDSOAP_UPLOADS_DIR: absUploads,
-      },
-    });
-    fs.closeSync(liqOutFd);
+    try {
+      liqProc = spawn('liquidsoap', [liqScriptSrc], {
+        stdio: ['ignore', liqOutFd, liqOutFd],
+        env: {
+          ...process.env,
+          RFA_API_URL: `${baseUrl}/api/internal/liquidsoap/next?format=annotate`,
+          RFA_NOW_PLAYING_URL: `${baseUrl}/api/internal/liquidsoap/now-playing`,
+          RFA_POLL_URL: `${baseUrl}/api/internal/liquidsoap/poll`,
+          ICECAST_HOST: '127.0.0.1',
+          ICECAST_PORT: String(icePort),
+          ICECAST_SOURCE_PASSWORD: iceSrcPass,
+          HARBOR_DJ_PORT: String(harborPort),
+          HARBOR_DJ_PASSWORD: harborPass,
+          LIQUIDSOAP_UPLOADS_DIR: absUploads,
+        },
+      });
+    } finally {
+      fs.closeSync(liqOutFd);
+    }
+    liqProc.once('error', onError('liquidsoap'));
+    liqProc.once('exit', onExit('liquidsoap'));
+
+    if (gen !== curGen || !enabled || !liqProc) return;
 
     status = {
       managed: true,
@@ -252,15 +301,6 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
       harborPort,
     };
     console.log(`[icecast] Managed broadcast started: Icecast=${streamUrl} Harbor=:${harborPort}`);
-
-    const onExit = (procName) => (code) => {
-      if (gen !== curGen || !enabled) return;
-      status = { managed: true, state: 'error', message: `${procName} exited (${code})` };
-      if (procName === 'icecast2') iceProc = null;
-      else liqProc = null;
-    };
-    iceProc.once('exit', onExit('icecast2'));
-    liqProc.once('exit', onExit('liquidsoap'));
   }
 
   async function reconcile() {
@@ -271,11 +311,13 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     reconciling = true;
     try {
       await runReconcile();
+    } catch (err) {
+      status = { managed: true, state: 'error', message: err?.message || 'Icecast reconcile failed' };
     } finally {
       reconciling = false;
       if (pendingReconcile) {
         pendingReconcile = false;
-        reconcile();
+        reconcile().catch(() => {});
       }
     }
   }
@@ -284,7 +326,7 @@ export function createIcecastManager({ dataDir, uploadsDir, getStationSettings }
     enable(port) {
       appPort = port;
       enabled = true;
-      reconcile();
+      reconcile().catch(() => {});
     },
     reconcile,
     stop() {

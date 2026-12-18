@@ -309,6 +309,7 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 		return nil, err
 	}
 
+	jingleCfg := loadJingleSettings(conn)
 	for i := range playlists {
 		p := &playlists[i]
 
@@ -350,17 +351,37 @@ func LoadPlaylistsWithDetails(conn *sql.DB) ([]Playlist, error) {
 		}
 
 		var baseDur int64
+		var playableCount int
 		for _, t := range p.Tracks {
 			if t.DurationMs > 0 {
 				baseDur += t.DurationMs
+				playableCount++
 			}
 		}
 		var introDur int64
 		if p.IntroJingle != nil && p.IntroJingle.DurationMs > 0 {
 			introDur = p.IntroJingle.DurationMs
 		}
+		var bumperDur int64
+		everyN := p.JingleEveryN
+		if everyN <= 0 {
+			everyN = jingleCfg.globalInterval
+		}
+		var bumper *Track
+		if jingleCfg.defaultJingle != nil && jingleCfg.defaultJingle.DurationMs > 0 {
+			bumper = jingleCfg.defaultJingle
+		} else if p.IntroJingle != nil && p.IntroJingle.DurationMs > 0 {
+			bumper = p.IntroJingle
+		}
+		if everyN > 0 && bumper != nil && playableCount > 0 {
+			maxIdx := playableCount
+			if p.PlayMode == "once" {
+				maxIdx = playableCount - 1
+			}
+			bumperDur = int64(maxIdx/everyN) * bumper.DurationMs
+		}
 		if baseDur > 0 {
-			p.TotalDurationMs = baseDur + introDur
+			p.TotalDurationMs = baseDur + introDur + bumperDur
 		}
 
 		sRows, err := conn.Query(`
@@ -1133,7 +1154,7 @@ func GetUpcomingScheduleOccurrences(conn *sql.DB, nowMs int64, daysAhead int) ([
 	todayStr := FormatLocalDate(time.UnixMilli(nowMs).Local())
 	occurrences := []UpcomingOccurrence{}
 
-	for d := 0; d < daysAhead; d++ {
+	for d := -1; d < daysAhead; d++ {
 		dateStr := AddDaysToDateStr(todayStr, d)
 		for _, p := range playlists {
 			if p.IsActive == 0 || p.TotalDurationMs <= 0 {

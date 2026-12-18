@@ -101,13 +101,34 @@ func isPortAvailable(port int) bool {
 	return true
 }
 
-func pickPort(preferred int, attempts int) int {
+func pickPortExcluding(preferred, exclude, attempts int) int {
 	for i := 0; i < attempts; i++ {
-		if isPortAvailable(preferred + i) {
-			return preferred + i
+		cand := preferred + i
+		if cand == exclude {
+			continue
+		}
+		if isPortAvailable(cand) {
+			return cand
 		}
 	}
+	return 0
+}
+
+func pickPort(preferred int, attempts int) int {
+	if p := pickPortExcluding(preferred, 0, attempts); p != 0 {
+		return p
+	}
 	return preferred
+}
+
+func xmlEscape(s string) string {
+	return strings.NewReplacer(
+		"&", "&amp;",
+		"<", "&lt;",
+		">", "&gt;",
+		`"`, "&quot;",
+		"'", "&apos;",
+	).Replace(s)
 }
 
 func stopProcess(cmd *exec.Cmd, done chan struct{}) {
@@ -226,11 +247,19 @@ func (m *Manager) Reconcile() {
 
 	m.stopChildrenLocked()
 
-	icePort := pickPort(8000, 10)
-	if !isPortAvailable(8000) && icePort == 8000 {
-		icePort = 8002
+	icePort := pickPortExcluding(8000, 0, 10)
+	if icePort == 0 {
+		icePort = pickPortExcluding(8002, 0, 10)
 	}
-	harborPort := pickPort(8005, 10)
+	if icePort == 0 {
+		m.status = Status{Managed: true, State: "error", Message: "No free TCP port available for Icecast2 (8000-8011)"}
+		return
+	}
+	harborPort := pickPortExcluding(8005, icePort, 10)
+	if harborPort == 0 {
+		m.status = Status{Managed: true, State: "error", Message: "No free TCP port available for Harbor DJ input"}
+		return
+	}
 
 	absData, err := filepath.Abs(m.cfg.DataDir)
 	if err != nil {
@@ -251,6 +280,19 @@ func (m *Manager) Reconcile() {
 	xmlPath := filepath.Join(iceDir, "icecast.xml")
 	liqPath := filepath.Join(iceDir, "radio.liq")
 
+	iceSrcPass := os.Getenv("ICECAST_SOURCE_PASSWORD")
+	if iceSrcPass == "" {
+		iceSrcPass = "rfa-source-secret"
+	}
+	iceAdminPass := os.Getenv("ICECAST_ADMIN_PASSWORD")
+	if iceAdminPass == "" {
+		iceAdminPass = "rfa-icecast-admin"
+	}
+	harborPass := os.Getenv("HARBOR_DJ_PASSWORD")
+	if harborPass == "" {
+		harborPass = "rfa-dj-live"
+	}
+
 	xmlContent := fmt.Sprintf(`<icecast>
   <location>Radio For All Local Studio</location>
   <admin>admin@localhost</admin>
@@ -265,10 +307,10 @@ func (m *Manager) Reconcile() {
     <burst-size>32768</burst-size>
   </limits>
   <authentication>
-    <source-password>rfa-source-secret</source-password>
+    <source-password>%s</source-password>
     <relay-password>rfa-relay-secret</relay-password>
     <admin-user>admin</admin-user>
-    <admin-password>rfa-icecast-admin</admin-password>
+    <admin-password>%s</admin-password>
   </authentication>
   <hostname>127.0.0.1</hostname>
   <listen-socket>
@@ -304,7 +346,7 @@ func (m *Manager) Reconcile() {
     <logsize>10000</logsize>
   </logging>
 </icecast>
-`, icePort, logDir)
+`, xmlEscape(iceSrcPass), xmlEscape(iceAdminPass), icePort, xmlEscape(logDir))
 
 	if err := os.WriteFile(xmlPath, []byte(xmlContent), 0o644); err != nil {
 		m.status = Status{Managed: true, State: "error", Message: err.Error()}
@@ -371,9 +413,9 @@ func (m *Manager) Reconcile() {
 		"RFA_POLL_URL="+baseURL+"/api/internal/liquidsoap/poll",
 		"ICECAST_HOST=127.0.0.1",
 		"ICECAST_PORT="+strconv.Itoa(icePort),
-		"ICECAST_SOURCE_PASSWORD=rfa-source-secret",
+		"ICECAST_SOURCE_PASSWORD="+iceSrcPass,
 		"HARBOR_DJ_PORT="+strconv.Itoa(harborPort),
-		"HARBOR_DJ_PASSWORD=rfa-dj-live",
+		"HARBOR_DJ_PASSWORD="+harborPass,
 		"LIQUIDSOAP_UPLOADS_DIR="+absUploads,
 	)
 	if liqLogFile != nil {
@@ -420,12 +462,8 @@ func (m *Manager) watchExit(gen uint64, cmd *exec.Cmd, done chan struct{}, logF 
 		errMsg = fmt.Sprintf("%s exited: %v", name, err)
 	}
 	log.Printf("[icecast] %s", errMsg)
+	m.stopChildrenLocked()
 	m.status = Status{Managed: true, State: "error", Message: errMsg}
-	if name == "icecast2" {
-		m.icecastCmd = nil
-	} else {
-		m.liqCmd = nil
-	}
 	m.mu.Unlock()
 }
 

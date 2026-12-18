@@ -66,6 +66,8 @@ func ExtractMetadata(filePath, originalName string, clientDurationSec float64) M
 		meta.DurationMs = parseFlacDurationMs(filePath)
 	case ".m4a", ".mp4", ".aac":
 		meta.DurationMs = parseM4aDurationMs(filePath)
+	case ".ogg", ".oga", ".opus":
+		meta.DurationMs = parseOggDurationMs(filePath)
 	}
 
 	if meta.DurationMs <= 0 && clientDurationSec > 0 {
@@ -104,11 +106,16 @@ func parseWavDurationMs(filePath string) int64 {
 		chunkSize := binary.LittleEndian.Uint32(chunkHdr[4:8])
 
 		if chunkID == "fmt " && chunkSize >= 16 {
-			buf := make([]byte, chunkSize)
-			if _, err := io.ReadFull(f, buf); err != nil {
+			var fmtHdr [16]byte
+			if _, err := io.ReadFull(f, fmtHdr[:]); err != nil {
 				break
 			}
-			byteRate = binary.LittleEndian.Uint32(buf[8:12])
+			byteRate = binary.LittleEndian.Uint32(fmtHdr[8:12])
+			if rem := int64(chunkSize) - 16; rem > 0 {
+				if _, err := f.Seek(rem, io.SeekCurrent); err != nil {
+					break
+				}
+			}
 		} else if chunkID == "data" {
 			dataSize = chunkSize
 			break
@@ -196,13 +203,19 @@ func parseM4aDurationMs(filePath string) int64 {
 	if err != nil {
 		return 0
 	}
-	return scanMp4BoxesForMvhd(f, 0, info.Size())
+	return scanMp4BoxesForMvhd(f, 0, info.Size(), 0)
 }
 
-func scanMp4BoxesForMvhd(r io.ReadSeeker, start, end int64) int64 {
+const maxMp4BoxDepth = 16
+const maxMp4BoxesPerLevel = 4096
+
+func scanMp4BoxesForMvhd(r io.ReadSeeker, start, end int64, depth int) int64 {
+	if depth > maxMp4BoxDepth {
+		return 0
+	}
 	pos := start
 	var hdr [8]byte
-	for pos+8 <= end {
+	for count := 0; pos+8 <= end && count < maxMp4BoxesPerLevel; count++ {
 		if _, err := r.Seek(pos, io.SeekStart); err != nil {
 			return 0
 		}
@@ -230,7 +243,7 @@ func scanMp4BoxesForMvhd(r io.ReadSeeker, start, end int64) int64 {
 		}
 
 		if boxType == "moov" {
-			if dur := scanMp4BoxesForMvhd(r, pos+hdrSize, pos+boxSize); dur > 0 {
+			if dur := scanMp4BoxesForMvhd(r, pos+hdrSize, pos+boxSize, depth+1); dur > 0 {
 				return dur
 			}
 		} else if boxType == "mvhd" {
@@ -262,6 +275,64 @@ func scanMp4BoxesForMvhd(r io.ReadSeeker, start, end int64) int64 {
 			return 0
 		}
 		pos += boxSize
+	}
+	return 0
+}
+
+func parseOggDurationMs(filePath string) int64 {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+
+	st, err := f.Stat()
+	if err != nil || st.Size() < 36 {
+		return 0
+	}
+
+	headLen := st.Size()
+	if headLen > 4096 {
+		headLen = 4096
+	}
+	headBuf := make([]byte, headLen)
+	if _, err := io.ReadFull(f, headBuf); err != nil {
+		return 0
+	}
+
+	var sampleRate uint64
+	var preSkip uint64
+	if idx := strings.Index(string(headBuf), "OpusHead"); idx >= 0 && idx+16 <= len(headBuf) {
+		sampleRate = 48000
+		preSkip = uint64(binary.LittleEndian.Uint16(headBuf[idx+10 : idx+12]))
+	} else if idx := strings.Index(string(headBuf), "\x01vorbis"); idx >= 0 && idx+16 <= len(headBuf) {
+		sampleRate = uint64(binary.LittleEndian.Uint32(headBuf[idx+12 : idx+16]))
+	}
+	if sampleRate == 0 {
+		return 0
+	}
+
+	tailSize := int64(65536)
+	if st.Size() < tailSize {
+		tailSize = st.Size()
+	}
+	if _, err := f.Seek(st.Size()-tailSize, io.SeekStart); err != nil {
+		return 0
+	}
+	tailBuf := make([]byte, tailSize)
+	if _, err := io.ReadFull(f, tailBuf); err != nil {
+		return 0
+	}
+
+	for i := len(tailBuf) - 27; i >= 0; i-- {
+		if tailBuf[i] == 'O' && tailBuf[i+1] == 'g' && tailBuf[i+2] == 'g' && tailBuf[i+3] == 'S' && tailBuf[i+4] == 0 {
+			granule := binary.LittleEndian.Uint64(tailBuf[i+6 : i+14])
+			if granule == ^uint64(0) || granule <= preSkip {
+				continue
+			}
+			samples := granule - preSkip
+			return int64((samples * 1000) / sampleRate)
+		}
 	}
 	return 0
 }

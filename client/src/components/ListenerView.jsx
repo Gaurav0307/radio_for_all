@@ -142,14 +142,46 @@ export default function ListenerView({ onOpenAdmin }) {
   const loadedSignatureRef = useRef('');
   const lastStateSignatureRef = useRef('');
   const tunedInRef = useRef(false);
+  const volumeRef = useRef(volume);
+  const isMutedRef = useRef(isMuted);
+  const tuneReqSeqRef = useRef(0);
+  const syncNoticeTimerRef = useRef(null);
+  const icecastRetryTimerRef = useRef(null);
+  const endWaitTimerRef = useRef(null);
+  const toggleTuneInRef = useRef(null);
 
   useEffect(() => {
     tunedInRef.current = tunedIn;
   }, [tunedIn]);
 
   useEffect(() => {
+    volumeRef.current = volume;
+    isMutedRef.current = isMuted;
+  }, [volume, isMuted]);
+
+  useEffect(() => {
     broadcastRef.current = broadcast;
   }, [broadcast]);
+
+  useEffect(() => {
+    return () => {
+      tunedInRef.current = false;
+      if (syncNoticeTimerRef.current) clearTimeout(syncNoticeTimerRef.current);
+      if (icecastRetryTimerRef.current) clearTimeout(icecastRetryTimerRef.current);
+      if (endWaitTimerRef.current) clearTimeout(endWaitTimerRef.current);
+      for (const d of [deckARef.current, deckBRef.current]) {
+        if (d) {
+          d.pause();
+          d.removeAttribute('src');
+          d.load();
+        }
+      }
+      if (engineRef.current) {
+        engineRef.current.close();
+        engineRef.current = null;
+      }
+    };
+  }, []);
 
   const ensureEngine = useCallback(() => {
     const engine = getOrCreateAudioEngine(deckARef.current, deckBRef.current);
@@ -215,6 +247,30 @@ export default function ListenerView({ onOpenAdmin }) {
     return Math.min(maxSec, elapsedMs / 1000);
   }, []);
 
+  const preloadStandbyDeck = useCallback((state) => {
+    const standbyIdx = 1 - activeDeckIdxRef.current;
+    const standbyDeck = standbyIdx === 0 ? deckARef.current : deckBRef.current;
+    if (!standbyDeck) return;
+
+    const nextTrack =
+      tunedInRef.current && state?.onAir && state?.station?.broadcast_mode !== 'icecast'
+        ? state?.upNext?.[0]
+        : null;
+    if (!nextTrack?.id) {
+      if (standbyLoadedTrackIdRef.current !== null && standbyDeck.paused) {
+        standbyLoadedTrackIdRef.current = null;
+        standbyDeck.removeAttribute('src');
+        standbyDeck.load();
+      }
+      return;
+    }
+    if (standbyLoadedTrackIdRef.current !== nextTrack.id && standbyDeck.paused) {
+      standbyLoadedTrackIdRef.current = nextTrack.id;
+      standbyDeck.src = `/api/tracks/${nextTrack.id}/stream`;
+      standbyDeck.load();
+    }
+  }, []);
+
   const syncAudioToState = useCallback(
     (state, forcePlay = false) => {
       const deckA = deckARef.current;
@@ -249,6 +305,9 @@ export default function ListenerView({ onOpenAdmin }) {
           if (engine) {
             engine.setDeckTrim(0, 1);
             engine.switchDecks(activeIdx, 0, 0);
+          } else {
+            deckA.volume = isMutedRef.current ? 0 : volumeRef.current;
+            if (deckBRef.current) deckBRef.current.volume = 0;
           }
           deckA
             .play()
@@ -320,31 +379,36 @@ export default function ListenerView({ onOpenAdmin }) {
         activeDeckIdxRef.current = nextIdx;
         audioRef.current = nextDeck;
 
+        const finishPrevDeck = () => {
+          if (prevDeck !== nextDeck) {
+            prevDeck.pause();
+            prevDeck.removeAttribute('src');
+            prevDeck.load();
+          }
+          preloadStandbyDeck(broadcastRef.current);
+        };
+
         if (engine) {
           engine.setDeckTrim(nextIdx, state.track.loudnessGain ?? 1);
           const effectiveFade = wasPlayingPrev && nextIdx !== activeIdx ? crossfadeSec : 0;
-          engine.switchDecks(activeIdx, nextIdx, effectiveFade, () => {
-            if (prevDeck !== nextDeck) {
-              prevDeck.pause();
-              prevDeck.removeAttribute('src');
-              prevDeck.load();
-            }
-          });
-        } else if (prevDeck !== nextDeck) {
-          prevDeck.pause();
-          prevDeck.removeAttribute('src');
-          prevDeck.load();
+          engine.switchDecks(activeIdx, nextIdx, effectiveFade, finishPrevDeck);
+        } else {
+          nextDeck.volume = isMutedRef.current ? 0 : volumeRef.current;
+          if (prevDeck !== nextDeck) prevDeck.volume = 0;
+          finishPrevDeck();
         }
 
         nextDeck
           .play()
           .then(() => {
             setIsPlaying(true);
+            setAudioError('');
           })
           .catch((err) => {
             setIsPlaying(false);
             if (err?.name === 'NotAllowedError') {
               setTunedIn(false);
+              tunedInRef.current = false;
             }
           });
       } else {
@@ -354,9 +418,14 @@ export default function ListenerView({ onOpenAdmin }) {
           const absDrift = Math.abs(drift);
           if (absDrift > 10) {
             activeDeck.playbackRate = 1.0;
-            activeDeck.currentTime = expectedSec;
+            const targetTime =
+              Number.isFinite(activeDeck.duration) && activeDeck.duration > 0
+                ? Math.min(Math.max(0, activeDeck.duration - 0.25), expectedSec)
+                : expectedSec;
+            activeDeck.currentTime = targetTime;
             setSyncNotice('Resynced to live broadcast');
-            setTimeout(() => setSyncNotice(''), 2500);
+            if (syncNoticeTimerRef.current) clearTimeout(syncNoticeTimerRef.current);
+            syncNoticeTimerRef.current = setTimeout(() => setSyncNotice(''), 2500);
           } else if (absDrift > 3.5) {
             // Subtle 1.5% nudge keeps pitch/timbre clean without time-stretch artifacts
             activeDeck.playbackRate = drift > 0 ? 1.015 : 0.985;
@@ -364,45 +433,36 @@ export default function ListenerView({ onOpenAdmin }) {
             activeDeck.playbackRate = 1.0;
           }
         }
-        if (activeDeck.paused && (tunedInRef.current || forcePlay)) {
+        if (activeDeck.paused && !activeDeck.ended && (tunedInRef.current || forcePlay)) {
           activeDeck
             .play()
-            .then(() => setIsPlaying(true))
+            .then(() => {
+              setIsPlaying(true);
+              setAudioError('');
+            })
             .catch(() => {});
         }
       }
     },
-    [computeExpectedOffsetSec, ensureEngine]
+    [computeExpectedOffsetSec, ensureEngine, preloadStandbyDeck]
   );
 
   // Connect to SSE stream for instant live track transitions & schedule updates
   useEffect(() => {
     let active = true;
+    let gotSseState = false;
+    let es = null;
+    let reconnectTimer = null;
+    let hadStreamError = false;
 
     fetch('/api/radio/state')
       .then((r) => r.json())
       .then((data) => {
-        if (!active) return;
+        if (!active || gotSseState) return;
         if (data.serverTimeMs) {
           clockOffsetRef.current = data.serverTimeMs - Date.now();
         }
-        setBroadcast(data);
-      })
-      .catch(() => {});
-
-    fetchSchedule();
-    fetchRequestsAndCatalog();
-    fetchHistory();
-
-    const es = new EventSource('/api/radio/events');
-
-    es.addEventListener('broadcast_state', (e) => {
-      try {
-        const data = JSON.parse(e.data);
-        if (data.serverTimeMs) {
-          clockOffsetRef.current = data.serverTimeMs - Date.now();
-        }
-        const visualSig = JSON.stringify({
+        lastStateSignatureRef.current = JSON.stringify({
           onAir: data.onAir,
           pl: data.playlist?.id,
           sh: data.playlist?.shuffle,
@@ -413,79 +473,107 @@ export default function ListenerView({ onOpenAdmin }) {
           sn: data.station,
           nb: data.nextBroadcast?.startMs,
         });
-        if (lastStateSignatureRef.current !== visualSig || data.reason !== 'heartbeat') {
-          lastStateSignatureRef.current = visualSig;
-          setBroadcast(data);
-        }
-        if (data.reason === 'admin_update' || data.reason === 'transition') {
-          fetchSchedule();
-          fetchRequestsAndCatalog();
-          fetchHistory();
-        }
-        syncAudioToState(data, false);
-      } catch {
-        // ignore parse errors
-      }
-    });
+        setBroadcast(data);
+      })
+      .catch(() => {});
 
-    es.addEventListener('track_liked', (e) => {
-      try {
-        const { trackId, likesCount } = JSON.parse(e.data);
-        setBroadcast((prev) => {
-          if (!prev) return prev;
-          const next = { ...prev };
-          if (next.track?.id === trackId) {
-            next.track = { ...next.track, likesCount };
+    fetchSchedule();
+    fetchRequestsAndCatalog();
+    fetchHistory();
+
+    const connectSse = () => {
+      if (!active) return;
+      es = new EventSource('/api/radio/events');
+
+      es.addEventListener('broadcast_state', (e) => {
+        try {
+          gotSseState = true;
+          const data = JSON.parse(e.data);
+          if (data.serverTimeMs) {
+            clockOffsetRef.current = data.serverTimeMs - Date.now();
           }
-          return next;
-        });
-        setHistoryList((prev) =>
-          prev.map((h) => (h.track_id === trackId ? { ...h, likes_count: likesCount } : h))
-        );
-      } catch {
-        // ignore
-      }
-    });
+          const visualSig = JSON.stringify({
+            onAir: data.onAir,
+            pl: data.playlist?.id,
+            sh: data.playlist?.shuffle,
+            tr: data.track?.id,
+            tl: data.track?.likesCount,
+            st: data.playback?.trackStartedAtMs,
+            lc: data.listenerCount,
+            sn: data.station,
+            nb: data.nextBroadcast?.startMs,
+          });
+          if (lastStateSignatureRef.current !== visualSig || data.reason !== 'heartbeat') {
+            lastStateSignatureRef.current = visualSig;
+            setBroadcast(data);
+          }
+          if (
+            data.reason === 'admin_update' ||
+            data.reason === 'transition' ||
+            (hadStreamError && data.reason === 'initial')
+          ) {
+            hadStreamError = false;
+            fetchSchedule();
+            fetchRequestsAndCatalog();
+            fetchHistory();
+          }
+          syncAudioToState(data, false);
+        } catch {
+          // ignore parse errors
+        }
+      });
 
-    es.addEventListener('listener_count', (e) => {
-      try {
-        const { listenerCount } = JSON.parse(e.data);
-        setBroadcast((prev) => (prev ? { ...prev, listenerCount } : prev));
-      } catch {
-        // ignore
-      }
-    });
+      es.addEventListener('track_liked', (e) => {
+        try {
+          const { trackId, likesCount } = JSON.parse(e.data);
+          setBroadcast((prev) => {
+            if (!prev) return prev;
+            const next = { ...prev };
+            if (next.track?.id === trackId) {
+              next.track = { ...next.track, likesCount };
+            }
+            return next;
+          });
+          setHistoryList((prev) =>
+            prev.map((h) => (h.track_id === trackId ? { ...h, likes_count: likesCount } : h))
+          );
+        } catch {
+          // ignore
+        }
+      });
+
+      es.addEventListener('listener_count', (e) => {
+        try {
+          const { listenerCount } = JSON.parse(e.data);
+          setBroadcast((prev) => (prev ? { ...prev, listenerCount } : prev));
+        } catch {
+          // ignore
+        }
+      });
+
+      es.onerror = () => {
+        hadStreamError = true;
+        if (es && es.readyState === EventSource.CLOSED && active) {
+          es.close();
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connectSse, 3000);
+        }
+      };
+    };
+
+    connectSse();
 
     return () => {
       active = false;
-      es.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (es) es.close();
     };
   }, [fetchSchedule, fetchRequestsAndCatalog, fetchHistory, syncAudioToState]);
 
   // Preload the next track into the standby deck for zero-gap crossfade transitions
   useEffect(() => {
-    const standbyIdx = 1 - activeDeckIdxRef.current;
-    const standbyDeck = standbyIdx === 0 ? deckARef.current : deckBRef.current;
-    if (!standbyDeck) return;
-
-    const nextTrack =
-      tunedIn && broadcast?.onAir && broadcast?.station?.broadcast_mode !== 'icecast'
-        ? broadcast?.upNext?.[0]
-        : null;
-    if (!nextTrack?.id) {
-      if (standbyLoadedTrackIdRef.current !== null && standbyDeck.paused) {
-        standbyLoadedTrackIdRef.current = null;
-        standbyDeck.removeAttribute('src');
-        standbyDeck.load();
-      }
-      return;
-    }
-    if (standbyLoadedTrackIdRef.current !== nextTrack.id && standbyDeck.paused) {
-      standbyLoadedTrackIdRef.current = nextTrack.id;
-      standbyDeck.src = `/api/tracks/${nextTrack.id}/stream`;
-      standbyDeck.load();
-    }
-  }, [tunedIn, broadcast]);
+    preloadStandbyDeck(broadcast);
+  }, [tunedIn, broadcast, preloadStandbyDeck]);
 
   // Apply master volume & broadcast limiter setting via Web Audio engine
   useEffect(() => {
@@ -522,10 +610,15 @@ export default function ListenerView({ onOpenAdmin }) {
     const decks = [deckARef.current, deckBRef.current];
     const activeDeck = decks[activeDeckIdxRef.current];
     if (!activeDeck) return;
+    const myReqId = ++tuneReqSeqRef.current;
 
     if (tunedIn) {
       setTunedIn(false);
       tunedInRef.current = false;
+      if (icecastRetryTimerRef.current) {
+        clearTimeout(icecastRetryTimerRef.current);
+        icecastRetryTimerRef.current = null;
+      }
       const isIcecast = broadcastRef.current?.station?.broadcast_mode === 'icecast';
       for (const d of decks) {
         if (d) {
@@ -554,27 +647,28 @@ export default function ListenerView({ onOpenAdmin }) {
       engine.setEqPreset(eqPreset);
     }
 
+    // Start/unlock playback immediately within user gesture before async /state fetch
     if (broadcast?.onAir || broadcast?.station?.broadcast_mode === 'icecast') {
-      // Fetch freshest state right at click time for tight sync
+      loadedSignatureRef.current = '';
+      syncAudioToState(broadcast, true);
       try {
         const res = await fetch('/api/radio/state');
+        if (!tunedInRef.current || tuneReqSeqRef.current !== myReqId) return;
         if (res.ok) {
           const fresh = await res.json();
+          if (!tunedInRef.current || tuneReqSeqRef.current !== myReqId) return;
           if (fresh.serverTimeMs) {
             clockOffsetRef.current = fresh.serverTimeMs - Date.now();
           }
           setBroadcast(fresh);
-          loadedSignatureRef.current = '';
           syncAudioToState(fresh, true);
-          return;
         }
       } catch {
-        // fallback to existing state
+        // already playing with existing broadcast state
       }
-      loadedSignatureRef.current = '';
-      syncAudioToState(broadcast, true);
     }
   };
+  toggleTuneInRef.current = handleToggleTuneIn;
 
   // Sync Media Session lock-screen & Bluetooth metadata/controls
   useEffect(() => {
@@ -606,7 +700,7 @@ export default function ListenerView({ onOpenAdmin }) {
 
     const handlePlayAction = () => {
       if (!tunedInRef.current) {
-        handleToggleTuneIn();
+        toggleTuneInRef.current?.();
       } else {
         const activeDeck = activeDeckIdxRef.current === 0 ? deckARef.current : deckBRef.current;
         ensureEngine();
@@ -646,7 +740,7 @@ export default function ListenerView({ onOpenAdmin }) {
         // ignore
       }
     };
-  });
+  }, [broadcast, isPlaying, tunedIn, ensureEngine]);
 
   const handleLoadedMetadata = (deckIdx, e) => {
     const audio = e.currentTarget;
@@ -668,16 +762,36 @@ export default function ListenerView({ onOpenAdmin }) {
     if (broadcastRef.current?.station?.broadcast_mode === 'icecast') {
       loadedSignatureRef.current = '';
     }
-    fetch('/api/radio/state')
-      .then((r) => r.json())
-      .then((fresh) => {
-        if (fresh.serverTimeMs) {
-          clockOffsetRef.current = fresh.serverTimeMs - Date.now();
-        }
-        setBroadcast(fresh);
-        syncAudioToState(fresh, true);
-      })
-      .catch(() => {});
+    const pollForNextTrack = () => {
+      if (!tunedInRef.current) return;
+      fetch('/api/radio/state')
+        .then((r) => r.json())
+        .then((fresh) => {
+          if (!tunedInRef.current) return;
+          if (fresh.serverTimeMs) {
+            clockOffsetRef.current = fresh.serverTimeMs - Date.now();
+          }
+          const isIcecast = fresh?.station?.broadcast_mode === 'icecast';
+          const freshSig =
+            fresh?.onAir && fresh?.track
+              ? `${fresh.playlist?.id}:${fresh.track.id}:${fresh.playback?.trackStartedAtMs}`
+              : '';
+          if (!isIcecast && freshSig && freshSig === loadedSignatureRef.current) {
+            // Audio finished slightly before server transition boundary; wait briefly for boundary instead of replaying from 0:00
+            const endsInMs = Math.max(
+              150,
+              Math.min(1500, (fresh.playback?.trackEndsAtMs || 0) - (Date.now() + clockOffsetRef.current) + 80)
+            );
+            if (endWaitTimerRef.current) clearTimeout(endWaitTimerRef.current);
+            endWaitTimerRef.current = setTimeout(pollForNextTrack, endsInMs);
+            return;
+          }
+          setBroadcast(fresh);
+          syncAudioToState(fresh, true);
+        })
+        .catch(() => {});
+    };
+    pollForNextTrack();
   };
 
   const handleToggleLike = async (trackId) => {
@@ -791,7 +905,10 @@ export default function ListenerView({ onOpenAdmin }) {
         onLoadedMetadata={(e) => handleLoadedMetadata(0, e)}
         onEnded={() => handleAudioEnded(0)}
         onPlay={() => {
-          if (activeDeckIdxRef.current === 0) setIsPlaying(true);
+          if (activeDeckIdxRef.current === 0) {
+            setIsPlaying(true);
+            setAudioError('');
+          }
         }}
         onPause={() => {
           if (activeDeckIdxRef.current === 0) setIsPlaying(false);
@@ -801,7 +918,8 @@ export default function ListenerView({ onOpenAdmin }) {
             setIsPlaying(false);
             setAudioError('Audio stream interrupted — retrying...');
             if (tunedInRef.current && broadcastRef.current?.station?.broadcast_mode === 'icecast') {
-              setTimeout(() => {
+              if (icecastRetryTimerRef.current) clearTimeout(icecastRetryTimerRef.current);
+              icecastRetryTimerRef.current = setTimeout(() => {
                 if (tunedInRef.current && broadcastRef.current?.station?.broadcast_mode === 'icecast') {
                   loadedSignatureRef.current = '';
                   syncAudioToState(broadcastRef.current, true);
@@ -819,7 +937,10 @@ export default function ListenerView({ onOpenAdmin }) {
         onLoadedMetadata={(e) => handleLoadedMetadata(1, e)}
         onEnded={() => handleAudioEnded(1)}
         onPlay={() => {
-          if (activeDeckIdxRef.current === 1) setIsPlaying(true);
+          if (activeDeckIdxRef.current === 1) {
+            setIsPlaying(true);
+            setAudioError('');
+          }
         }}
         onPause={() => {
           if (activeDeckIdxRef.current === 1) setIsPlaying(false);
@@ -1030,11 +1151,11 @@ export default function ListenerView({ onOpenAdmin }) {
                       <span>Now Broadcasting • {broadcast.playlist.name}</span>
                     </div>
                     <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight break-words">
                           {broadcast.track.title}
                         </h2>
-                        <p className="text-base sm:text-lg text-zinc-300">
+                        <p className="text-base sm:text-lg text-zinc-300 break-words">
                           {broadcast.track.artist}
                           {broadcast.track.album ? (
                             <span className="text-zinc-500"> — {broadcast.track.album}</span>

@@ -27,31 +27,39 @@ type cueEntry struct {
 	cueInMs  int64
 	adminRev int64
 	slotKey  string
+	reqID    int64
 }
 
 type Broadcaster struct {
-	db     *sql.DB
-	mu     sync.RWMutex
-	clients map[chan []byte]struct{}
-	timer  *time.Timer
-	lastSig string
-	stopped bool
+	db        *sql.DB
+	mu        sync.RWMutex
+	historyMu sync.Mutex
+	clients   map[chan []byte]struct{}
+	timer     *time.Timer
+	lastSig   string
+	stopped   bool
 
 	liqHasCursor    bool
 	liqCursorEndMs  int64
 	liqResetPending bool
 	liqFlushPending bool
 	liqAdminRev     int64
+	liqGen          uint64
 	liqLiveAdminRev int64
+	liqLiveCueSeq   int64
 	liqLiveSlotKey  string
 	liqCueSeq       int64
-	liqCueOrder      []string
-	liqPendingCues   map[string]cueEntry
-	liqCuedReqIDs    map[int64]bool
-	liqSkippedCues   map[string]bool
-	liqLiveState     *scheduler.BroadcastState
-	liqDelayTimer    *time.Timer
-	OnAdminChange    func()
+	liqCueOrder     []string
+	liqPendingCues  map[string]cueEntry
+	liqCuedReqIDs   map[int64]int64
+	liqCuedOrder    []int64
+	liqAiredReqIDs  map[int64]bool
+	liqAiredOrder   []int64
+	liqSkippedRev   map[string]int64
+	liqSkippedOrder []string
+	liqLiveState    *scheduler.BroadcastState
+	liqDelayTimer   *time.Timer
+	OnAdminChange   func()
 }
 
 func New(db *sql.DB) *Broadcaster {
@@ -59,8 +67,9 @@ func New(db *sql.DB) *Broadcaster {
 		db:             db,
 		clients:        make(map[chan []byte]struct{}),
 		liqPendingCues: make(map[string]cueEntry),
-		liqCuedReqIDs:  make(map[int64]bool),
-		liqSkippedCues: make(map[string]bool),
+		liqCuedReqIDs:  make(map[int64]int64),
+		liqAiredReqIDs: make(map[int64]bool),
+		liqSkippedRev:  make(map[string]int64),
 	}
 }
 
@@ -214,7 +223,8 @@ func (b *Broadcaster) GetNextLiquidsoapCue(nowMs int64) (scheduler.BroadcastStat
 	var dueReq *qReq
 	for i := range queuedRows {
 		r := queuedRows[i]
-		if !b.liqCuedReqIDs[r.id] && r.playAtMs <= horizonMs {
+		_, alreadyCued := b.liqCuedReqIDs[r.id]
+		if !alreadyCued && !b.liqAiredReqIDs[r.id] && r.playAtMs <= horizonMs {
 			dueReq = &r
 			break
 		}
@@ -222,16 +232,14 @@ func (b *Broadcaster) GetNextLiquidsoapCue(nowMs int64) (scheduler.BroadcastStat
 
 	targetMs := nowMs
 	isFresh := true
+	var cuedReqID int64
 	if dueReq != nil {
 		targetMs = dueReq.playAtMs
 		if nowMs > targetMs {
 			targetMs = nowMs
 		}
 		targetMs += 100
-		if len(b.liqCuedReqIDs) > 50 {
-			b.liqCuedReqIDs = make(map[int64]bool)
-		}
-		b.liqCuedReqIDs[dueReq.id] = true
+		cuedReqID = dueReq.id
 		isFresh = false
 	} else if b.liqHasCursor && !b.liqResetPending && nowMs <= b.liqCursorEndMs+30000 {
 		targetMs = b.liqCursorEndMs + 500
@@ -285,12 +293,24 @@ func (b *Broadcaster) GetNextLiquidsoapCue(nowMs int64) (scheduler.BroadcastStat
 	b.liqFlushPending = false
 
 	b.liqCueSeq++
+	if cuedReqID > 0 {
+		if _, exists := b.liqCuedReqIDs[cuedReqID]; !exists {
+			b.liqCuedOrder = append(b.liqCuedOrder, cuedReqID)
+			if len(b.liqCuedOrder) > 50 {
+				evict := b.liqCuedOrder[0]
+				b.liqCuedOrder = b.liqCuedOrder[1:]
+				delete(b.liqCuedReqIDs, evict)
+			}
+		}
+		b.liqCuedReqIDs[cuedReqID] = b.liqCueSeq
+	}
 	cueID := fmt.Sprintf("%d-%d", nowMs, b.liqCueSeq)
 	b.liqPendingCues[cueID] = cueEntry{
 		state:    state,
 		cueInMs:  cueInMs,
 		adminRev: b.liqAdminRev,
 		slotKey:  buildSlotKey(state),
+		reqID:    cuedReqID,
 	}
 	b.liqCueOrder = append(b.liqCueOrder, cueID)
 	if len(b.liqCueOrder) > 12 {
@@ -301,17 +321,41 @@ func (b *Broadcaster) GetNextLiquidsoapCue(nowMs int64) (scheduler.BroadcastStat
 	return state, cueID, cueInMs, nil
 }
 
+func parseCueSeq(cueID string) int64 {
+	idx := strings.LastIndexByte(cueID, '-')
+	if idx < 0 || idx+1 >= len(cueID) {
+		return 0
+	}
+	n, _ := strconv.ParseInt(cueID[idx+1:], 10, 64)
+	return n
+}
+
+func (b *Broadcaster) releasePrefetchedReqAfterLocked(curCueID string) {
+	afterSeq := parseCueSeq(curCueID)
+	if afterSeq <= 0 {
+		afterSeq = b.liqLiveCueSeq
+	}
+	for reqID, seq := range b.liqCuedReqIDs {
+		if seq > afterSeq {
+			delete(b.liqCuedReqIDs, reqID)
+		}
+	}
+}
+
 func (b *Broadcaster) GetLiquidsoapPollAction(currentCueID string, nowMs int64) string {
 	b.mu.Lock()
 	if b.liqFlushPending {
 		b.liqFlushPending = false
 		b.liqResetPending = true
+		b.releasePrefetchedReqAfterLocked(currentCueID)
 		b.mu.Unlock()
 		return "FLUSH"
 	}
-	if currentCueID != "" && b.liqSkippedCues[currentCueID] {
-		b.mu.Unlock()
-		return "OK"
+	if currentCueID != "" {
+		if skippedRev, ok := b.liqSkippedRev[currentCueID]; ok && skippedRev >= b.liqAdminRev {
+			b.mu.Unlock()
+			return "OK"
+		}
 	}
 	hasLive := b.liqLiveState != nil
 	liveAdminRev := b.liqLiveAdminRev
@@ -337,12 +381,18 @@ func (b *Broadcaster) GetLiquidsoapPollAction(currentCueID string, nowMs int64) 
 	if shouldSkip {
 		b.mu.Lock()
 		if currentCueID != "" {
-			if len(b.liqSkippedCues) > 20 {
-				b.liqSkippedCues = make(map[string]bool)
+			if _, exists := b.liqSkippedRev[currentCueID]; !exists {
+				b.liqSkippedOrder = append(b.liqSkippedOrder, currentCueID)
+				if len(b.liqSkippedOrder) > 20 {
+					evict := b.liqSkippedOrder[0]
+					b.liqSkippedOrder = b.liqSkippedOrder[1:]
+					delete(b.liqSkippedRev, evict)
+				}
 			}
-			b.liqSkippedCues[currentCueID] = true
+			b.liqSkippedRev[currentCueID] = b.liqAdminRev
 		}
 		b.liqResetPending = true
+		b.releasePrefetchedReqAfterLocked(currentCueID)
 		b.mu.Unlock()
 		return "SKIP"
 	}
@@ -443,9 +493,30 @@ func (b *Broadcaster) ReportLiquidsoapTrackStarted(cueID string, trackID int64, 
 		delayMs = 10000
 	}
 
+	b.mu.Lock()
+	if b.liqDelayTimer != nil {
+		b.liqDelayTimer.Stop()
+		b.liqDelayTimer = nil
+	}
+	if s := parseCueSeq(cueID); s > b.liqLiveCueSeq {
+		b.liqLiveCueSeq = s
+	}
+	if entry.reqID > 0 && !b.liqAiredReqIDs[entry.reqID] {
+		b.liqAiredReqIDs[entry.reqID] = true
+		b.liqAiredOrder = append(b.liqAiredOrder, entry.reqID)
+		if len(b.liqAiredOrder) > 50 {
+			evict := b.liqAiredOrder[0]
+			b.liqAiredOrder = b.liqAiredOrder[1:]
+			delete(b.liqAiredReqIDs, evict)
+		}
+	}
+	b.liqGen++
+	timerGen := b.liqGen
+	b.mu.Unlock()
+
 	apply := func() {
 		b.mu.Lock()
-		if b.stopped {
+		if b.stopped || b.liqGen != timerGen {
 			b.mu.Unlock()
 			return
 		}
@@ -490,16 +561,13 @@ func (b *Broadcaster) ReportLiquidsoapTrackStarted(cueID string, trackID int64, 
 		b.BroadcastState("transition")
 	}
 
-	b.mu.Lock()
-	if b.liqDelayTimer != nil {
-		b.liqDelayTimer.Stop()
-		b.liqDelayTimer = nil
-	}
 	if delayMs <= 0 {
-		b.mu.Unlock()
 		apply()
 	} else {
-		b.liqDelayTimer = time.AfterFunc(time.Duration(delayMs)*time.Millisecond, apply)
+		b.mu.Lock()
+		if !b.stopped && b.liqGen == timerGen {
+			b.liqDelayTimer = time.AfterFunc(time.Duration(delayMs)*time.Millisecond, apply)
+		}
 		b.mu.Unlock()
 	}
 	return true
@@ -512,13 +580,8 @@ func formatSSE(event string, data any) []byte {
 
 func (b *Broadcaster) sendToAll(payload []byte) {
 	b.mu.RLock()
-	chans := make([]chan []byte, 0, len(b.clients))
+	defer b.mu.RUnlock()
 	for ch := range b.clients {
-		chans = append(chans, ch)
-	}
-	b.mu.RUnlock()
-
-	for _, ch := range chans {
 		select {
 		case ch <- payload:
 		default:
@@ -533,6 +596,9 @@ func (b *Broadcaster) recordPlayHistory(state FullState) {
 	}
 	trackID := state.Track.ID
 	startedAtMs := state.Playback.TrackStartedAtMs
+
+	b.historyMu.Lock()
+	defer b.historyMu.Unlock()
 
 	var lastTrackID sql.NullInt64
 	var lastStartedMs sql.NullInt64
@@ -589,6 +655,20 @@ func (b *Broadcaster) BroadcastState(reason string) FullState {
 	return state
 }
 
+func computeStateSignature(st FullState) string {
+	if st.OnAir && st.Track != nil && st.Playback != nil {
+		var pid int64
+		if st.Playlist != nil && st.Playlist.ID != nil {
+			pid = *st.Playlist.ID
+		}
+		return fmt.Sprintf("%d:%d:%d", pid, st.Track.ID, st.Playback.TrackStartedAtMs)
+	}
+	if st.NextBroadcast != nil {
+		return fmt.Sprintf("off:%d", st.NextBroadcast.StartMs)
+	}
+	return "off:none"
+}
+
 func (b *Broadcaster) scheduleNextTick(currentState FullState) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -612,19 +692,21 @@ func (b *Broadcaster) scheduleNextTick(currentState FullState) {
 	}
 
 	b.timer = time.AfterFunc(time.Duration(delayMs)*time.Millisecond, func() {
-		nowState := b.BuildFullState(time.Now().UnixMilli())
-		sig := "off:none"
-		if nowState.OnAir && nowState.Track != nil && nowState.Playback != nil {
-			var pid int64
-			if nowState.Playlist != nil && nowState.Playlist.ID != nil {
-				pid = *nowState.Playlist.ID
-			}
-			sig = fmt.Sprintf("%d:%d:%d", pid, nowState.Track.ID, nowState.Playback.TrackStartedAtMs)
-		} else if nowState.NextBroadcast != nil {
-			sig = fmt.Sprintf("off:%d", nowState.NextBroadcast.StartMs)
+		b.mu.RLock()
+		if b.stopped {
+			b.mu.RUnlock()
+			return
 		}
+		b.mu.RUnlock()
+
+		nowState := b.BuildFullState(time.Now().UnixMilli())
+		sig := computeStateSignature(nowState)
 
 		b.mu.Lock()
+		if b.stopped {
+			b.mu.Unlock()
+			return
+		}
 		reason := "heartbeat"
 		if sig != b.lastSig {
 			reason = "transition"
@@ -648,6 +730,11 @@ func (b *Broadcaster) NotifyAdminChangeWithMode(mode string) FullState {
 	b.mu.Lock()
 	b.lastSig = ""
 	b.liqResetPending = true
+	b.liqGen++
+	if b.liqDelayTimer != nil {
+		b.liqDelayTimer.Stop()
+		b.liqDelayTimer = nil
+	}
 	if mode == "flush" {
 		b.liqFlushPending = true
 	} else {
@@ -656,10 +743,6 @@ func (b *Broadcaster) NotifyAdminChangeWithMode(mode string) FullState {
 	if bMode, _ := st["broadcast_mode"].(string); bMode != "icecast" {
 		b.liqLiveState = nil
 		b.liqLiveSlotKey = ""
-		if b.liqDelayTimer != nil {
-			b.liqDelayTimer.Stop()
-			b.liqDelayTimer = nil
-		}
 	}
 	cb := b.OnAdminChange
 	b.mu.Unlock()
@@ -682,6 +765,9 @@ func (b *Broadcaster) NotifyTrackLiked(trackID, likesCount int64) {
 
 func (b *Broadcaster) Start() {
 	initial := b.BuildFullState(time.Now().UnixMilli())
+	b.mu.Lock()
+	b.lastSig = computeStateSignature(initial)
+	b.mu.Unlock()
 	b.recordPlayHistory(initial)
 	b.scheduleNextTick(initial)
 }

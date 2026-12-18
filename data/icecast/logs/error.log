@@ -1865,3 +1865,203 @@
 [2026-12-15  16:00:54] INFO auth/auth_shutdown Auth shutdown
 [2026-12-15  16:00:54] INFO yp/yp_shutdown YP thread down
 [2026-12-15  16:00:55] INFO stats/stats_shutdown stats thread finished
+[2026-12-18  12:15:41] INFO main/main Icecast 2.4.4 server started
+[2026-12-18  12:15:41] INFO yp/yp_update_thread YP update thread started
+[2026-12-18  12:15:41] INFO connection/get_ssl_certificate No SSL capability on any configured ports
+[2026-12-18  12:15:48] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.mp3" from 127.0.0.1
+[2026-12-18  12:15:48] WARN format/format_get_type Unsupported or legacy stream type: "audio/mpeg". Falling back to generic minimal handler for best effort.
+[2026-12-18  12:15:48] INFO connection/_handle_source_request Source logging in at mountpoint "/radio.opus" from 127.0.0.1
+[2026-12-18  12:15:48] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:15:48] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-18  12:15:48] INFO source/source_main listener count on /radio.opus now 0
+[2026-12-18  12:15:53] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:15:53] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:15:53] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  12:15:53] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:15:55] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-18  12:16:11] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:16:11] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:16:11] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:16:11] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:17:23] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:17:23] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:17:23] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:17:23] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:17:27] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:17:27] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:17:27] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:17:27] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:17:31] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:17:31] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:17:31] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:17:31] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:17:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:17:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:17:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:17:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:17:49] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:17:49] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:17:49] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ami Mishra - Hasi (Male)"
+[2026-12-18  12:17:50] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:18:11] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-18  12:20:41] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:20:41] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:20:41] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 01. Tujh Mein Rab Dikhta Hai"
+[2026-12-18  12:20:41] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:25:22] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:25:22] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:25:22] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Sunidhi Chauhan - Ishq Sufiana (Female)"
+[2026-12-18  12:25:22] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:30:50] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:30:50] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:30:50] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  12:30:50] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:31:56] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:31:56] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:31:56] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "K.K. - Dil Ibaadat"
+[2026-12-18  12:31:56] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:37:25] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:37:25] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:37:25] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Benny Dayal, Shreya Ghoshal, A R Rahman - Tu Meri Dost Ha"
+[2026-12-18  12:37:25] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:43:36] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:43:36] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:43:36] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 01. Tu Hi Meri Shab hai"
+[2026-12-18  12:43:36] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:50:03] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:50:03] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:50:03] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  12:50:03] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:51:09] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:51:09] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:51:09] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Javed Ali - 01. Deewana Kar Raha Hai"
+[2026-12-18  12:51:09] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  12:56:48] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  12:56:48] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  12:56:48] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 03. Ahista Ahista"
+[2026-12-18  12:56:48] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:02:37] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:02:37] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:02:37] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "K.K. - Dil Aaj Kal"
+[2026-12-18  13:02:37] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:07:53] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:07:53] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:07:53] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  13:07:53] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:08:59] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:08:59] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:08:59] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Harshit Saxena - 01. Hale Dil"
+[2026-12-18  13:08:59] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:14:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:14:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:14:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Shreya Ghoshal - Agar Tum Mil Jao - Female"
+[2026-12-18  13:14:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:20:43] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:20:43] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:20:43] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Musarrat Nazir - Ahista Ahista Remix Harsh Vardhan Raizada"
+[2026-12-18  13:20:43] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:24:35] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-18  13:24:45] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:24:45] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:24:45] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  13:24:45] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:25:51] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:25:51] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:25:51] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 05. Aao Milo Chalo"
+[2026-12-18  13:25:51] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:26:19] INFO source/source_main listener count on /radio.mp3 now 0
+[2026-12-18  13:31:16] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:31:16] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:31:16] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 05. Teri Ore"
+[2026-12-18  13:31:16] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:36:53] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:36:53] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:36:53] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 02. Tumse Hi"
+[2026-12-18  13:36:53] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:42:14] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:42:14] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:42:14] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  13:42:14] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:43:20] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:43:20] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:43:20] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 02. Tera Mera Rishta"
+[2026-12-18  13:43:20] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:49:04] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:49:04] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:49:04] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Arijit Singh - 01. Tum Hi Ho"
+[2026-12-18  13:49:05] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:53:25] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:53:25] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:53:25] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 01. Aadat"
+[2026-12-18  13:53:25] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  13:58:56] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  13:58:56] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  13:58:56] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  13:58:56] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:00:02] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:00:02] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:00:02] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Tulsi Kumar, Arijit Singh , Amaal Mallik - Salamat"
+[2026-12-18  14:00:02] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:04:30] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:04:30] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:04:30] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Atif Aslam - Woh Lamhe Woh Baatein"
+[2026-12-18  14:04:30] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:09:47] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:09:47] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:09:47] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Sunidhi Chauhan, Toshi Sabri, Sharib Sabri - Tu Zaroori"
+[2026-12-18  14:09:47] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:14:35] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:14:35] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:14:35] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  14:14:35] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:15:41] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:15:41] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:15:41] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Shreya Ghoshal - 09. Sun Raha Hai (Female)"
+[2026-12-18  14:15:41] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:20:55] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:20:55] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:20:55] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 01. Maahi"
+[2026-12-18  14:20:55] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:26:22] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:26:22] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:26:22] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "pagalworld.com - 06. Lambi Judaai"
+[2026-12-18  14:26:22] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:31:08] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:31:08] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:31:08] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  14:31:08] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:32:14] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:32:14] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:32:14] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Ankit Tiwari - 02. Sunn Raha Hai"
+[2026-12-18  14:32:14] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:38:44] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:38:44] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:38:44] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Armaan Malik, Palak Muchhal & Amaal Mallik - Hua Hain Aaj Pehli Baar"
+[2026-12-18  14:38:44] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:43:50] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:43:50] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:43:50] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Amaal Mallik , Shaan - Tum Ho Toh Lagta Hain"
+[2026-12-18  14:43:50] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:49:27] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:49:27] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:49:27] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Spin the Record Round"
+[2026-12-18  14:49:27] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:50:33] INFO admin/admin_handle_request Received admin command metadata on mount "/radio.mp3"
+[2026-12-18  14:50:33] INFO util/util_conv_string converting metadata from UTF-8 to UTF-8
+[2026-12-18  14:50:33] INFO admin/command_metadata Metadata on mountpoint /radio.mp3 changed to "Unknown Artist - Teri Yaadein (Atif Aslam)"
+[2026-12-18  14:50:33] INFO format-opus/initial_opus_page seen initial opus header
+[2026-12-18  14:51:37] INFO source/source_main listener count on /radio.mp3 now 1
+[2026-12-18  14:52:32] INFO source/source_main listener count on /radio.mp3 now 2
+[2026-12-18  14:52:56] INFO source/get_next_buffer End of Stream /radio.opus
+[2026-12-18  14:52:56] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.opus" exiting
+[2026-12-18  14:52:56] INFO source/get_next_buffer End of Stream /radio.mp3
+[2026-12-18  14:52:56] INFO source/source_shutdown Source from 127.0.0.1 at "/radio.mp3" exiting
+[2026-12-18  14:52:56] INFO source/source_clear_source 2 active listeners on /radio.mp3 released
+[2026-12-18  14:52:57] INFO main/_server_proc Caught halt request, shutting down...
+[2026-12-18  14:52:57] INFO main/main Shutting down
+[2026-12-18  14:52:57] INFO fserve/fserve_shutdown file serving stopped
+[2026-12-18  14:52:57] INFO slave/_slave_thread shutting down current relays
+[2026-12-18  14:52:57] INFO slave/_slave_thread Slave thread shutdown complete
+[2026-12-18  14:52:57] INFO auth/auth_shutdown Auth shutdown
+[2026-12-18  14:52:57] INFO yp/yp_shutdown YP thread down
+[2026-12-18  14:52:57] INFO stats/stats_shutdown stats thread finished

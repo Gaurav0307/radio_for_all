@@ -17,6 +17,7 @@ export function initDatabase(dbPath) {
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA busy_timeout = 5000;');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS admins (
@@ -129,6 +130,7 @@ export function initDatabase(dbPath) {
   `);
 
   // Safe migrations for existing databases
+  ensureColumn(db, 'admins', 'token_version', 'INTEGER NOT NULL DEFAULT 1');
   ensureColumn(db, 'tracks', 'is_jingle', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tracks', 'file_hash', 'TEXT');
   ensureColumn(db, 'tracks', 'likes_count', 'INTEGER NOT NULL DEFAULT 0');

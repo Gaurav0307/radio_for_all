@@ -14,11 +14,14 @@ for bin in icecast2 liquidsoap ffmpeg; do
 done
 
 if [ -z "${ICECAST_PORT:-}" ]; then
-  if (echo >/dev/tcp/127.0.0.1/8000) >/dev/null 2>&1; then
-    ICECAST_PORT=8002
-  else
-    ICECAST_PORT=8000
-  fi
+  ICECAST_PORT=""
+  for cand in 8000 8002 8001 8003 8004; do
+    if ! (echo >/dev/tcp/127.0.0.1/"$cand") >/dev/null 2>&1; then
+      ICECAST_PORT="$cand"
+      break
+    fi
+  done
+  ICECAST_PORT="${ICECAST_PORT:-8000}"
 fi
 ICECAST_SOURCE_PASSWORD="${ICECAST_SOURCE_PASSWORD:-rfa-source-secret}"
 ICECAST_RELAY_PASSWORD="${ICECAST_RELAY_PASSWORD:-rfa-relay-secret}"
@@ -126,7 +129,12 @@ done
 echo "Starting Icecast2 on http://127.0.0.1:${ICECAST_PORT}..."
 icecast2 -c "$ICECAST_DIR/icecast.xml" &
 PIDS+=($!)
-sleep 1
+for _ in $(seq 1 25); do
+  if (echo >/dev/tcp/127.0.0.1/"${ICECAST_PORT}") >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.2
+done
 
 echo "Starting Liquidsoap + FFmpeg broadcast engine..."
 RFA_API_URL="http://127.0.0.1:${APP_PORT}/api/internal/liquidsoap/next?format=annotate" \

@@ -15,7 +15,21 @@ const server = app.listen(PORT, () => {
 function shutdown() {
   icecastManager.stop();
   broadcaster.stop();
+  const forceExit = setTimeout(() => {
+    try {
+      db.close();
+    } catch {
+      // ignore
+    }
+    process.exit(0);
+  }, 3000);
+  forceExit.unref();
+
+  if (typeof server.closeAllConnections === 'function') {
+    server.closeAllConnections();
+  }
   server.close(() => {
+    clearTimeout(forceExit);
     try {
       db.close();
     } catch {

@@ -26,6 +26,7 @@ const (
 type SessionPayload struct {
 	AdminID  int64  `json:"adminId"`
 	Username string `json:"username"`
+	Ver      int64  `json:"ver,omitempty"`
 	Exp      int64  `json:"exp"`
 }
 
@@ -76,7 +77,9 @@ func LoadOrCreateSecret(dataDir string) (string, error) {
 	}
 	secretPath := filepath.Join(dataDir, ".session_secret")
 	if b, err := os.ReadFile(secretPath); err == nil {
-		return strings.TrimSpace(string(b)), nil
+		if existing := strings.TrimSpace(string(b)); existing != "" {
+			return existing, nil
+		}
 	}
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -90,9 +93,14 @@ func LoadOrCreateSecret(dataDir string) (string, error) {
 }
 
 func CreateSessionToken(adminID int64, username, secret string) (string, error) {
+	return CreateSessionTokenWithVersion(adminID, username, 1, secret)
+}
+
+func CreateSessionTokenWithVersion(adminID int64, username string, tokenVersion int64, secret string) (string, error) {
 	payload := SessionPayload{
 		AdminID:  adminID,
 		Username: username,
+		Ver:      tokenVersion,
 		Exp:      time.Now().UnixMilli() + SessionTTLMs,
 	}
 	raw, err := json.Marshal(payload)
@@ -172,11 +180,18 @@ func GetAdminFromRequest(r *http.Request, secret string, db *sql.DB) *AdminUser 
 	}
 	var admin AdminUser
 	var mustChange int
+	var tokenVer int64
 	err = db.QueryRow(
-		`SELECT id, username, must_change_password FROM admins WHERE id = ?`,
+		`SELECT id, username, must_change_password, COALESCE(token_version, 1) FROM admins WHERE id = ?`,
 		session.AdminID,
-	).Scan(&admin.ID, &admin.Username, &mustChange)
+	).Scan(&admin.ID, &admin.Username, &mustChange, &tokenVer)
 	if err != nil {
+		return nil
+	}
+	if session.Ver > 0 && session.Ver != tokenVer {
+		return nil
+	}
+	if session.Ver == 0 && tokenVer > 1 {
 		return nil
 	}
 	admin.MustChangePassword = mustChange != 0

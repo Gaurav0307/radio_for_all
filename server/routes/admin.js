@@ -128,10 +128,34 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
   fs.mkdirSync(uploadsDir, { recursive: true });
   if (brandingDir) fs.mkdirSync(brandingDir, { recursive: true });
 
+  const MIME_EXT_MAP = {
+    'audio/mpeg': '.mp3',
+    'audio/mp3': '.mp3',
+    'audio/wav': '.wav',
+    'audio/x-wav': '.wav',
+    'audio/wave': '.wav',
+    'audio/ogg': '.ogg',
+    'audio/opus': '.opus',
+    'audio/flac': '.flac',
+    'audio/aac': '.aac',
+    'audio/mp4': '.m4a',
+    'audio/x-m4a': '.m4a',
+    'audio/webm': '.webm',
+  };
+
+  function resolveAudioExt(file) {
+    const rawExt = path.extname(file.originalname || '').toLowerCase();
+    if (ALLOWED_EXTS.has(rawExt)) return rawExt;
+    if (!rawExt && file.mimetype) {
+      return MIME_EXT_MAP[String(file.mimetype).toLowerCase().split(';')[0].trim()] || '';
+    }
+    return '';
+  }
+
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, uploadsDir),
     filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase() || '.mp3';
+      const ext = resolveAudioExt(file) || '.mp3';
       const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
       cb(null, unique);
     },
@@ -143,9 +167,7 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     storage,
     limits: { fileSize: MAX_AUDIO_FILE_BYTES, files: 50 },
     fileFilter: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      const isAudioMime = file.mimetype && file.mimetype.startsWith('audio/');
-      if (ALLOWED_EXTS.has(ext) || isAudioMime) {
+      if (resolveAudioExt(file)) {
         cb(null, true);
       } else {
         cb(new Error(`Unsupported audio file type: ${file.originalname}`));
@@ -246,7 +268,7 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     }
 
     const token = createSessionToken(
-      { adminId: admin.id, username: admin.username },
+      { adminId: admin.id, username: admin.username, ver: Number(admin.token_version) || 1 },
       secret
     );
     setSessionCookie(res, token);
@@ -286,14 +308,15 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
     try {
       db.prepare(
-        'UPDATE admins SET username = ?, password_hash = ?, must_change_password = 0 WHERE id = ?'
+        'UPDATE admins SET username = ?, password_hash = ?, must_change_password = 0, token_version = COALESCE(token_version, 1) + 1 WHERE id = ?'
       ).run(targetUsername, hashPassword(String(newPassword)), admin.id);
     } catch (err) {
       return res.status(400).json({ error: err.message });
     }
 
+    const updatedAdmin = db.prepare('SELECT COALESCE(token_version, 1) AS token_version FROM admins WHERE id = ?').get(admin.id);
     const token = createSessionToken(
-      { adminId: admin.id, username: targetUsername },
+      { adminId: admin.id, username: targetUsername, ver: Number(updatedAdmin?.token_version) || 2 },
       secret
     );
     setSessionCookie(res, token);
@@ -394,13 +417,21 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
   });
 
   router.delete('/tracks/duplicates/logs/:logId', requireAdmin, (req, res) => {
-    db.prepare('DELETE FROM duplicate_upload_logs WHERE id = ?').run(Number(req.params.logId));
+    const logId = Number(req.params.logId);
+    if (!Number.isInteger(logId) || logId <= 0) {
+      return res.status(400).json({ error: 'Invalid log id' });
+    }
+    db.prepare('DELETE FROM duplicate_upload_logs WHERE id = ?').run(logId);
     res.json({ ok: true });
   });
 
   router.post('/tracks/upload', requireAdmin, (req, res) => {
     upload.array('files', 50)(req, res, async (err) => {
+      const cleanupBatch = () => {
+        for (const f of req.files || []) safeUnlink(f?.path);
+      };
       if (err) {
+        cleanupBatch();
         if (err.code === 'LIMIT_FILE_SIZE') {
           return res
             .status(413)
@@ -416,7 +447,10 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
       let clientDurations = {};
       if (req.body?.durations) {
         try {
-          clientDurations = JSON.parse(req.body.durations);
+          const parsed = JSON.parse(req.body.durations);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            clientDurations = parsed;
+          }
         } catch {
           clientDurations = {};
         }
@@ -425,24 +459,28 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
       let clientLoudnessGains = {};
       if (req.body?.loudnessGains) {
         try {
-          clientLoudnessGains = JSON.parse(req.body.loudnessGains);
+          const parsed = JSON.parse(req.body.loudnessGains);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            clientLoudnessGains = parsed;
+          }
         } catch {
           clientLoudnessGains = {};
         }
       }
 
-      const isJingleFlag =
-        req.body?.isJingle === '1' || req.body?.isJingle === 'true' ? 1 : 0;
+      try {
+        const isJingleFlag =
+          req.body?.isJingle === '1' || req.body?.isJingle === 'true' ? 1 : 0;
 
-      const insertStmt = db.prepare(`
-        INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, loudness_gain, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
+        const insertStmt = db.prepare(`
+          INSERT INTO tracks (filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, loudness_gain, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
 
-      const created = [];
-      const duplicates = [];
+        const created = [];
+        const duplicates = [];
 
-      for (const file of files) {
+        for (const file of files) {
         const ext = path.extname(file.originalname).toLowerCase();
         let title = cleanTitleFromFilename(file.originalname) || 'Untitled Track';
         let artist = 'Unknown Artist';
@@ -551,11 +589,18 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
       }
 
       return res.status(201).json({ tracks: created, duplicates });
+      } catch (uploadErr) {
+        cleanupBatch();
+        return res.status(500).json({ error: uploadErr?.message || 'Track upload processing failed' });
+      }
     });
   });
 
   router.patch('/tracks/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid track id' });
+    }
     const existing = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Track not found' });
 
@@ -584,6 +629,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.delete('/tracks/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid track id' });
+    }
     const existing = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Track not found' });
 
@@ -603,6 +651,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.post('/tracks/:id/announce', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid track id' });
+    }
     const track = db.prepare('SELECT * FROM tracks WHERE id = ?').get(id);
     if (!track || Number(track.duration_ms) <= 0) {
       return res.status(404).json({ error: 'Track not found' });
@@ -612,7 +663,10 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     let playAtMs = now;
     if (mode === 'next') {
       const curState = broadcaster.buildFullState(now);
-      let nextAvail = curState.onAir && curState.playback ? curState.playback.trackEndsAtMs : now;
+      let nextAvail =
+        curState.onAir && curState.playback && curState.playback.trackEndsAtMs > now
+          ? curState.playback.trackEndsAtMs
+          : now;
       const lastQueued = db
         .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
         .get(now);
@@ -641,6 +695,22 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     const conflicts = detectScheduleConflicts(db, 14);
     res.json({ playlists, conflicts });
   });
+
+  function runInTransaction(fn) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = fn();
+      db.exec('COMMIT');
+      return result;
+    } catch (txErr) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore rollback error
+      }
+      throw txErr;
+    }
+  }
 
   function savePlaylistTracksAndSchedules(playlistId, trackIds, schedules) {
     db.prepare('DELETE FROM playlist_tracks WHERE playlist_id = ?').run(playlistId);
@@ -704,36 +774,37 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
     }
 
     const now = Date.now();
-    if (isFallback) {
-      db.prepare('UPDATE playlists SET is_fallback = 0').run();
-    }
-
     const validIntroJingle =
       introJingleId && db.prepare('SELECT id FROM tracks WHERE id = ?').get(Number(introJingleId))
         ? Number(introJingleId)
         : null;
     const safeJingleEveryN = Math.max(0, Math.floor(Number(jingleEveryN) || 0));
 
-    const info = db
-      .prepare(`
-        INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `)
-      .run(
-        String(name).trim(),
-        String(description || '').trim(),
-        playMode,
-        isFallback ? 1 : 0,
-        isActive ? 1 : 0,
-        validIntroJingle,
-        safeJingleEveryN,
-        shuffle ? 1 : 0,
-        now,
-        now
-      );
-
-    const playlistId = Number(info.lastInsertRowid);
-    savePlaylistTracksAndSchedules(playlistId, trackIds, normalizedSchedules);
+    const playlistId = runInTransaction(() => {
+      if (isFallback) {
+        db.prepare('UPDATE playlists SET is_fallback = 0').run();
+      }
+      const info = db
+        .prepare(`
+          INSERT INTO playlists (name, description, play_mode, is_fallback, is_active, intro_jingle_id, jingle_every_n, shuffle, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          String(name).trim(),
+          String(description || '').trim(),
+          playMode,
+          isFallback ? 1 : 0,
+          isActive ? 1 : 0,
+          validIntroJingle,
+          safeJingleEveryN,
+          shuffle ? 1 : 0,
+          now,
+          now
+        );
+      const pid = Number(info.lastInsertRowid);
+      savePlaylistTracksAndSchedules(pid, trackIds, normalizedSchedules);
+      return pid;
+    });
 
     const playlists = loadPlaylistsWithDetails(db);
     const created = playlists.find((p) => p.id === playlistId);
@@ -743,6 +814,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.put('/playlists/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid playlist id' });
+    }
     const existing = db.prepare('SELECT * FROM playlists WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({ error: 'Playlist not found' });
@@ -777,9 +851,6 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
     const nextFallback =
       isFallback !== undefined ? (isFallback ? 1 : 0) : existing.is_fallback;
-    if (nextFallback === 1) {
-      db.prepare('UPDATE playlists SET is_fallback = 0 WHERE id != ?').run(id);
-    }
 
     let nextIntroJingle = existing.intro_jingle_id;
     if (introJingleId !== undefined) {
@@ -795,41 +866,46 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
     const nextShuffle = shuffle !== undefined ? (shuffle ? 1 : 0) : existing.shuffle;
 
-    db.prepare(`
-      UPDATE playlists
-      SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, shuffle = ?, updated_at = ?
-      WHERE id = ?
-    `).run(
-      name !== undefined && String(name).trim() ? String(name).trim() : existing.name,
-      description !== undefined ? String(description).trim() : existing.description,
-      nextPlayMode,
-      nextFallback,
-      isActive !== undefined ? (isActive ? 1 : 0) : existing.is_active,
-      nextIntroJingle,
-      nextJingleEveryN,
-      nextShuffle,
-      Date.now(),
-      id
-    );
+    runInTransaction(() => {
+      if (nextFallback === 1) {
+        db.prepare('UPDATE playlists SET is_fallback = 0 WHERE id != ?').run(id);
+      }
+      db.prepare(`
+        UPDATE playlists
+        SET name = ?, description = ?, play_mode = ?, is_fallback = ?, is_active = ?, intro_jingle_id = ?, jingle_every_n = ?, shuffle = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        name !== undefined && String(name).trim() ? String(name).trim() : existing.name,
+        description !== undefined ? String(description).trim() : existing.description,
+        nextPlayMode,
+        nextFallback,
+        isActive !== undefined ? (isActive ? 1 : 0) : existing.is_active,
+        nextIntroJingle,
+        nextJingleEveryN,
+        nextShuffle,
+        Date.now(),
+        id
+      );
 
-    if (trackIds !== undefined || normalizedSchedules !== null) {
-      const currentTracks =
-        trackIds !== undefined
-          ? trackIds
-          : db
-              .prepare(
-                'SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC'
-              )
-              .all(id)
-              .map((r) => r.track_id);
+      if (trackIds !== undefined || normalizedSchedules !== null) {
+        const currentTracks =
+          trackIds !== undefined
+            ? trackIds
+            : db
+                .prepare(
+                  'SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC'
+                )
+                .all(id)
+                .map((r) => r.track_id);
 
-      const currentSchedules =
-        normalizedSchedules !== null
-          ? normalizedSchedules
-          : db.prepare('SELECT * FROM schedules WHERE playlist_id = ?').all(id);
+        const currentSchedules =
+          normalizedSchedules !== null
+            ? normalizedSchedules
+            : db.prepare('SELECT * FROM schedules WHERE playlist_id = ?').all(id);
 
-      savePlaylistTracksAndSchedules(id, currentTracks, currentSchedules);
-    }
+        savePlaylistTracksAndSchedules(id, currentTracks, currentSchedules);
+      }
+    });
 
     const playlists = loadPlaylistsWithDetails(db);
     const updated = playlists.find((p) => p.id === id);
@@ -839,6 +915,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.delete('/playlists/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid playlist id' });
+    }
     const existing = db.prepare('SELECT * FROM playlists WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Playlist not found' });
 
@@ -1081,6 +1160,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.post('/requests/:id/approve', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid request id' });
+    }
     const existing = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Song request not found' });
 
@@ -1102,9 +1184,10 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
     if (mode === 'next') {
       const currentState = broadcaster.buildFullState(now);
-      let nextAvailableMs = currentState.onAir && currentState.playback
-        ? currentState.playback.trackEndsAtMs
-        : now;
+      let nextAvailableMs =
+        currentState.onAir && currentState.playback && currentState.playback.trackEndsAtMs > now
+          ? currentState.playback.trackEndsAtMs
+          : now;
 
       const lastQueued = db
         .prepare("SELECT MAX(ends_at_ms) AS max_end FROM song_requests WHERE status = 'queued' AND ends_at_ms > ?")
@@ -1130,6 +1213,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.post('/requests/:id/decline', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid request id' });
+    }
     const existing = db.prepare('SELECT * FROM song_requests WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Song request not found' });
 
@@ -1143,6 +1229,9 @@ export function createAdminRouter({ db, secret, broadcaster, uploadsDir, brandin
 
   router.delete('/requests/:id', requireAdmin, (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid request id' });
+    }
     db.prepare('DELETE FROM song_requests WHERE id = ?').run(id);
     broadcaster.notifyAdminChange();
     res.json({ ok: true });

@@ -268,10 +268,18 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 		}
 	}
 
+	partCount := 0
 	for {
 		part, err := mr.NextPart()
 		if err == io.EOF {
 			break
+		}
+		partCount++
+		if partCount > 100 {
+			_ = part.Close()
+			cleanupStaged()
+			writeError(w, http.StatusBadRequest, "Too many multipart fields in upload")
+			return
 		}
 		if err != nil {
 			cleanupStaged()
@@ -311,15 +319,32 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 		}
 
 		ext := strings.ToLower(filepath.Ext(origName))
-		ct := part.Header.Get("Content-Type")
-		if !allowedAudioExts[ext] && !strings.HasPrefix(ct, "audio/") {
+		ct := strings.ToLower(strings.TrimSpace(part.Header.Get("Content-Type")))
+		if ext == "" && strings.HasPrefix(ct, "audio/") {
+			switch ct {
+			case "audio/wav", "audio/x-wav", "audio/wave":
+				ext = ".wav"
+			case "audio/ogg":
+				ext = ".ogg"
+			case "audio/opus":
+				ext = ".opus"
+			case "audio/flac":
+				ext = ".flac"
+			case "audio/aac":
+				ext = ".aac"
+			case "audio/mp4", "audio/x-m4a":
+				ext = ".m4a"
+			case "audio/webm":
+				ext = ".webm"
+			case "audio/mpeg", "audio/mp3":
+				ext = ".mp3"
+			}
+		}
+		if !allowedAudioExts[ext] {
 			_ = part.Close()
 			cleanupStaged()
 			writeError(w, http.StatusBadRequest, "Unsupported audio file type: "+origName)
 			return
-		}
-		if ext == "" {
-			ext = ".mp3"
 		}
 		uniqueName := fmt.Sprintf("%d-%s%s", time.Now().UnixMilli(), randomHex(6), ext)
 		destPath := filepath.Join(s.UploadsDir, uniqueName)
@@ -426,7 +451,8 @@ func (s *Server) handleAdminUploadTracks(w http.ResponseWriter, r *http.Request,
 		`, f.filename, f.originalName, meta.Title, meta.Artist, meta.Album, meta.DurationMs, mimeType, f.sizeBytes, f.fileHash, isJingleFlag, loudnessGain, now)
 		if err != nil {
 			_ = os.Remove(f.tempPath)
-			continue
+			writeError(w, http.StatusInternalServerError, "Failed to save track metadata: "+err.Error())
+			return
 		}
 		newID, _ := res.LastInsertId()
 		fhCopy := f.fileHash
@@ -539,11 +565,11 @@ func (s *Server) handleAdminPatchTrack(w http.ResponseWriter, r *http.Request, _
 	var updated scheduler.Track
 	var fh sql.NullString
 	_ = s.DB.QueryRow(`
-		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, created_at
+		SELECT id, filename, original_name, title, artist, album, duration_ms, mime_type, size_bytes, file_hash, is_jingle, likes_count, play_count, COALESCE(loudness_gain, 1.0), created_at
 		FROM tracks WHERE id = ?
 	`, id).Scan(
 		&updated.ID, &updated.Filename, &updated.OriginalName, &updated.Title, &updated.Artist, &updated.Album,
-		&updated.DurationMs, &updated.MimeType, &updated.SizeBytes, &fh, &updated.IsJingle, &updated.CreatedAt,
+		&updated.DurationMs, &updated.MimeType, &updated.SizeBytes, &fh, &updated.IsJingle, &updated.LikesCount, &updated.PlayCount, &updated.LoudnessGain, &updated.CreatedAt,
 	)
 	if fh.Valid {
 		v := fh.String
@@ -611,7 +637,7 @@ func (s *Server) handleAdminAnnounceTrack(w http.ResponseWriter, r *http.Request
 	if body.Mode != "immediate" {
 		curState := s.Broadcaster.BuildFullState(now)
 		nextAvail := now
-		if curState.OnAir && curState.Playback != nil {
+		if curState.OnAir && curState.Playback != nil && curState.Playback.TrackEndsAtMs > nextAvail {
 			nextAvail = curState.Playback.TrackEndsAtMs
 		}
 		var maxEnd sql.NullInt64

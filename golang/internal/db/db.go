@@ -173,6 +173,10 @@ func InitDatabase(dbPath string) (*sql.DB, error) {
 		return nil, err
 	}
 
+	if err := ensureColumn(conn, "admins", "token_version", "INTEGER NOT NULL DEFAULT 1"); err != nil {
+		conn.Close()
+		return nil, err
+	}
 	if err := ensureColumn(conn, "tracks", "is_jingle", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		conn.Close()
 		return nil, err

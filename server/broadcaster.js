@@ -11,12 +11,15 @@ export function createBroadcaster(db) {
   let liqResetPending = false;
   let liqFlushPending = false;
   let liqAdminRev = 0;
+  let liqGen = 0;
   let liqLiveAdminRev = 0;
+  let liqLiveCueSeq = 0;
   let liqLiveSlotKey = '';
   let liqCueSeq = 0;
   const liqPendingCues = new Map();
-  const liqCuedRequestIds = new Set();
-  const liqSkippedCueIds = new Set();
+  const liqCuedRequestSeqs = new Map();
+  const liqAiredRequestIds = new Set();
+  const liqSkippedCueRev = new Map();
   let liqLiveState = null;
   let liqDelayTimer = null;
   let onAdminChange = null;
@@ -116,18 +119,15 @@ export function createBroadcaster(db) {
       liqCursorEndMs || 0
     ) + 15000;
     const dueReq = queuedRows.find(
-      (r) => !liqCuedRequestIds.has(r.id) && Number(r.play_at_ms) <= horizonMs
+      (r) => !liqCuedRequestSeqs.has(r.id) && !liqAiredRequestIds.has(r.id) && Number(r.play_at_ms) <= horizonMs
     );
 
     let targetMs = nowMs;
     let isFresh = true;
+    let cuedReqId = 0;
     if (dueReq) {
       targetMs = Math.max(nowMs, Number(dueReq.play_at_ms)) + 100;
-      liqCuedRequestIds.add(dueReq.id);
-      if (liqCuedRequestIds.size > 50) {
-        const first = liqCuedRequestIds.values().next().value;
-        liqCuedRequestIds.delete(first);
-      }
+      cuedReqId = Number(dueReq.id) || 0;
       isFresh = false;
     } else if (
       liqHasCursor &&
@@ -174,12 +174,21 @@ export function createBroadcaster(db) {
     liqFlushPending = false;
 
     liqCueSeq += 1;
+    if (cuedReqId > 0) {
+      liqCuedRequestSeqs.delete(cuedReqId);
+      liqCuedRequestSeqs.set(cuedReqId, liqCueSeq);
+      if (liqCuedRequestSeqs.size > 50) {
+        const first = liqCuedRequestSeqs.keys().next().value;
+        liqCuedRequestSeqs.delete(first);
+      }
+    }
     const cueId = `${nowMs}-${liqCueSeq}`;
     liqPendingCues.set(cueId, {
       state,
       cueInMs,
       adminRev: liqAdminRev,
       slotKey: buildSlotKey(state),
+      reqId: cuedReqId,
     });
     if (liqPendingCues.size > 12) {
       const oldestKey = liqPendingCues.keys().next().value;
@@ -189,15 +198,35 @@ export function createBroadcaster(db) {
     return { state, cueId, cueInMs };
   }
 
+  function parseCueSeq(cueId) {
+    const str = String(cueId || '');
+    const idx = str.lastIndexOf('-');
+    if (idx === -1) return 0;
+    return Number(str.slice(idx + 1)) || 0;
+  }
+
+  function releasePrefetchedRequestsAfter(cueKey) {
+    const afterSeq = parseCueSeq(cueKey) || liqLiveCueSeq;
+    for (const [reqId, seq] of liqCuedRequestSeqs.entries()) {
+      if (seq > afterSeq) {
+        liqCuedRequestSeqs.delete(reqId);
+      }
+    }
+  }
+
   function getLiquidsoapPollAction(currentCueId = '', nowMs = Date.now()) {
     if (liqFlushPending) {
       liqFlushPending = false;
       liqResetPending = true;
+      releasePrefetchedRequestsAfter(currentCueId);
       return 'FLUSH';
     }
     const cueKey = String(currentCueId || '');
-    if (cueKey && liqSkippedCueIds.has(cueKey)) {
-      return 'OK';
+    if (cueKey) {
+      const skippedRev = liqSkippedCueRev.get(cueKey);
+      if (skippedRev !== undefined && skippedRev >= liqAdminRev) {
+        return 'OK';
+      }
     }
 
     const nowState = resolveBroadcastState(db, nowMs);
@@ -214,13 +243,15 @@ export function createBroadcaster(db) {
 
     if (shouldSkip) {
       if (cueKey) {
-        liqSkippedCueIds.add(cueKey);
-        if (liqSkippedCueIds.size > 20) {
-          const oldest = liqSkippedCueIds.values().next().value;
-          liqSkippedCueIds.delete(oldest);
+        liqSkippedCueRev.delete(cueKey);
+        liqSkippedCueRev.set(cueKey, liqAdminRev);
+        if (liqSkippedCueRev.size > 20) {
+          const oldest = liqSkippedCueRev.keys().next().value;
+          liqSkippedCueRev.delete(oldest);
         }
       }
       liqResetPending = true;
+      releasePrefetchedRequestsAfter(cueKey);
       return 'SKIP';
     }
     return 'OK';
@@ -287,10 +318,23 @@ export function createBroadcaster(db) {
     }
     if (!snap?.onAir || !snap.track) return false;
 
+    const startedSeq = parseCueSeq(cueId);
+    if (startedSeq > liqLiveCueSeq) {
+      liqLiveCueSeq = startedSeq;
+    }
+    if (cueEntry?.reqId) {
+      liqAiredRequestIds.add(cueEntry.reqId);
+      if (liqAiredRequestIds.size > 50) {
+        const oldest = liqAiredRequestIds.values().next().value;
+        liqAiredRequestIds.delete(oldest);
+      }
+    }
     if (liqDelayTimer) {
       clearTimeout(liqDelayTimer);
       liqDelayTimer = null;
     }
+    liqGen += 1;
+    const timerGen = liqGen;
 
     const parsedDelay =
       delayMs !== undefined && delayMs !== null && Number.isFinite(Number(delayMs))
@@ -324,6 +368,7 @@ export function createBroadcaster(db) {
     } else {
       liqDelayTimer = setTimeout(() => {
         liqDelayTimer = null;
+        if (liqGen !== timerGen) return;
         applySnapshot();
       }, parsedDelay);
     }
@@ -420,14 +465,21 @@ export function createBroadcaster(db) {
     });
 
     clients.add(res);
-    const state = buildFullState(Date.now());
-    sendSse(res, 'broadcast_state', { ...state, reason: 'initial' });
-    broadcastListenerCount();
-
-    req.on('close', () => {
+    const cleanup = () => {
       clients.delete(res);
       broadcastListenerCount();
-    });
+    };
+    req.on('close', cleanup);
+    res.on('error', cleanup);
+    res.on('close', cleanup);
+
+    try {
+      const state = buildFullState(Date.now());
+      sendSse(res, 'broadcast_state', { ...state, reason: 'initial' });
+      broadcastListenerCount();
+    } catch {
+      clients.delete(res);
+    }
   }
 
   function broadcastListenerCount() {
@@ -444,6 +496,11 @@ export function createBroadcaster(db) {
   function notifyAdminChange(mode = 'skip') {
     lastTrackSignature = '';
     liqResetPending = true;
+    liqGen += 1;
+    if (liqDelayTimer) {
+      clearTimeout(liqDelayTimer);
+      liqDelayTimer = null;
+    }
     if (mode === 'flush') {
       liqFlushPending = true;
     } else {
@@ -453,10 +510,6 @@ export function createBroadcaster(db) {
     if (st.broadcast_mode !== 'icecast') {
       liqLiveState = null;
       liqLiveSlotKey = '';
-      if (liqDelayTimer) {
-        clearTimeout(liqDelayTimer);
-        liqDelayTimer = null;
-      }
     }
     if (typeof onAdminChange === 'function') {
       try {
@@ -480,6 +533,9 @@ export function createBroadcaster(db) {
 
   function start() {
     const initial = buildFullState(Date.now());
+    lastTrackSignature = initial.onAir
+      ? `${initial.playlist?.id}:${initial.track?.id}:${initial.playback?.trackStartedAtMs}`
+      : `off:${initial.nextBroadcast?.startMs || 'none'}`;
     recordPlayHistory(initial);
     scheduleNextTick(initial);
   }
@@ -493,6 +549,7 @@ export function createBroadcaster(db) {
       clearTimeout(liqDelayTimer);
       liqDelayTimer = null;
     }
+    liqGen += 1;
     for (const res of clients) {
       try {
         res.end();

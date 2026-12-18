@@ -18,27 +18,51 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
   const startTimeRef = useRef(0);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const previewUrlRef = useRef('');
 
   useEffect(() => {
+    previewUrlRef.current = previewUrl;
+  }, [previewUrl]);
+
+  useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      mountedRef.current = false;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
       }
       if (voiceCtxRef.current) {
         voiceCtxRef.current.close().catch(() => {});
         voiceCtxRef.current = null;
       }
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
     };
-  }, [previewUrl]);
+  }, []);
 
   const startRecording = async () => {
+    if (recording || startingRef.current) return;
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Microphone recording is not supported in this browser (HTTPS or localhost is required).');
       return;
     }
+    startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -49,6 +73,10 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
           noiseSuppression: !studioMic,
         },
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
 
       // Apply clean vocal DSP chain (85 Hz rumble filter + broadcast voice compression)
@@ -97,16 +125,17 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onstop = () => {
-        const finalBlob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        setBlob(finalBlob);
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(URL.createObjectURL(finalBlob));
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         if (voiceCtxRef.current) {
           voiceCtxRef.current.close().catch(() => {});
           voiceCtxRef.current = null;
         }
+        if (!mountedRef.current) return;
+        const finalBlob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        setBlob(finalBlob);
+        if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+        setPreviewUrl(URL.createObjectURL(finalBlob));
       };
 
       mediaRecorderRef.current = recorder;
@@ -120,7 +149,19 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
         setElapsedMs(Date.now() - startTimeRef.current);
       }, 200);
     } catch (err) {
-      setError(err?.message || 'Microphone permission denied.');
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+      if (voiceCtxRef.current) {
+        voiceCtxRef.current.close().catch(() => {});
+        voiceCtxRef.current = null;
+      }
+      if (mountedRef.current) {
+        setError(err?.message || 'Microphone permission denied.');
+      }
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -186,8 +227,8 @@ export default function VoiceRecorderModal({ onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl space-y-5">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl space-y-5 my-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/40 flex items-center justify-center text-purple-400">
